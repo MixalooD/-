@@ -219,7 +219,7 @@ export function ExportStudio({
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-medium text-[#1C1917] leading-snug">
                             <span className="font-mono text-xs text-[#78350F] mr-1.5 tabular-nums">
-                              0{lecture.number}
+                              {String(lecture.number).padStart(2, '0')}
                             </span>
                             {lecture.title}
                           </span>

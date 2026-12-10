@@ -116,7 +116,7 @@ export function LectureReader({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="max-w-3xl">
             <p className="font-mono text-xs tracking-wider text-[#57534E] tabular-nums">
-              {COMPENDIUM_META.recordingOrder} · 6 лекций · I половина XIX века
+              {COMPENDIUM_META.recordingOrder} · {lectures.length} лекций · I половина XIX века
             </p>
             <h1 className="mt-1.5 font-editorial text-3xl sm:text-4xl font-semibold text-[#1C1917] leading-[1.12]">
               {COMPENDIUM_META.title}
@@ -129,7 +129,7 @@ export function LectureReader({
           <div className="w-full lg:w-[330px] shrink-0 space-y-2.5">
             <div className="relative">
               <label htmlFor="lecture-search" className="sr-only">
-                Поиск по конспекту всех шести лекций
+                Поиск по конспекту всех лекций
               </label>
               <Search
                 className="w-4 h-4 text-[#57534E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -260,7 +260,7 @@ export function LectureReader({
                 }`}
               >
                 <span className="font-mono text-xs opacity-75 tabular-nums">
-                  0{lecture.number}
+                  {String(lecture.number).padStart(2, '0')}
                 </span>
                 <span>{lecture.shortTitle}</span>
               </button>

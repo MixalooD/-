@@ -72,7 +72,7 @@ export interface HistoricalFigure {
   lectureIds: string[];
 }
 
-export type TimelineEra = 'ballad' | 'salon' | 'decembrism' | 'pushkin';
+export type TimelineEra = 'intro' | 'ballad' | 'salon' | 'decembrism' | 'pushkin';
 
 export interface TimelineEvent {
   id: string;

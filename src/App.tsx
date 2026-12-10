@@ -21,7 +21,7 @@ const DEFAULT_NOTES: MarginNote[] = [
   {
     id: 'seed-note-1',
     lectureId: 'lecture-1',
-    sectionTitle: '1.3. Триада переложений баллады «Ленора» Г. А. Бюргера',
+    sectionTitle: '3.3. Триада переложений баллады «Ленора» Г. А. Бюргера',
     content:
       'Обратить внимание на контраст финалов: ропот Людмилы → гибель, смирение Светланы → пробуждение, народная прямота Ольги у Катенина.',
     createdAt: 'Архивная заметка',
@@ -29,7 +29,7 @@ const DEFAULT_NOTES: MarginNote[] = [
   {
     id: 'seed-note-2',
     lectureId: 'lecture-5',
-    sectionTitle: '5.4. Петербургский период (1817–1820)',
+    sectionTitle: '7.4. Петербургский период (1817–1820)',
     content:
       'Ключевое слово «пока» в послании «К Чаадаеву» отличает трезвый историзм Пушкина от риторики декабристов.',
     createdAt: 'Архивная заметка',
@@ -195,7 +195,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-4">
             <PWAInstallButton variant="inline" />
             <p className="font-mono tabular-nums">
-              Записи № 86, 89, 91–92, 96, 98, 100
+              Тетрадь (4, 8 сент.) · Лист «Южная лирика П.» · Записи № 86, 89, 91–92, 96, 98, 100, 102, 103
             </p>
           </div>
         </div>

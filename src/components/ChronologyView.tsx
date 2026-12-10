@@ -3,6 +3,7 @@ import type { Lecture, TimelineEra, TimelineEvent } from '../types/compendium';
 import {
   BYRON_VS_PUSHKIN,
   LENORA_TRIAD,
+  LITTLE_TRAGEDIES_MODELS,
   PUSHKIN_PERIODIZATION,
 } from '../data/timeline';
 import { filterTimeline } from '../utils/lectureSearch';
@@ -14,7 +15,8 @@ interface ChronologyViewProps {
 }
 
 const ERA_FILTERS: Array<{ id: TimelineEra | 'all'; label: string }> = [
-  { id: 'all', label: 'Вся эпоха (1773–1877)' },
+  { id: 'all', label: 'Вся эпоха (1773–1880)' },
+  { id: 'intro', label: 'Рубеж веков и спор о языке' },
   { id: 'ballad', label: 'Баллада и романтизм' },
   { id: 'salon', label: 'Литературный быт и Вяземский' },
   { id: 'decembrism', label: 'Декабризм' },
@@ -44,15 +46,16 @@ export function ChronologyView({
       {/* Header */}
       <header className="pb-6 border-b border-[#D6CEBE]">
         <p className="font-mono text-xs tracking-wider text-[#57534E] tabular-nums">
-          1773–1877 · Хронология произведений, полемик и филологических сопоставлений
+          1773–1880 · Хронология произведений, полемик и филологических сопоставлений
         </p>
         <h1 className="mt-2 font-editorial text-3xl sm:text-4xl font-semibold text-[#1C1917]">
           Хронология эпохи и сравнительные схемы
         </h1>
         <p className="mt-2.5 text-sm text-[#57534E] max-w-2xl leading-relaxed">
-          Ключевые даты литературного процесса, периодизация «трёх семилетий»
-          А. С. Пушкина по В. С. Непомнящему, триада переложений «Леноры» и
-          сопоставление байронической и пушкинской романтической поэмы.
+          Ключевые даты литературного процесса от реформ начала XIX века до
+          Болдинской осени и Пушкинской речи, периодизация «трёх семилетий»
+          А. С. Пушкина, триада переложений «Леноры», диалог с Байроном и
+          четыре «маленькие трагедии» как исторические модели.
         </p>
       </header>
 
@@ -66,7 +69,7 @@ export function ChronologyView({
             Периодизация «трёх семилетий» А. С. Пушкина
           </h2>
           <span className="text-xs text-[#57534E]">
-            По концепции В. С. Непомнящего · Лекция V
+            По концепции В. С. Непомнящего · Лекция VII
           </span>
         </div>
 
@@ -108,7 +111,7 @@ export function ChronologyView({
               onClick={() => onJumpToLecture('lecture-1')}
               className="text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap cursor-pointer"
             >
-              К лекции I
+              К лекции III
             </button>
           </div>
           <div className="mt-4 overflow-x-auto">
@@ -154,7 +157,7 @@ export function ChronologyView({
               onClick={() => onJumpToLecture('lecture-6')}
               className="text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap cursor-pointer"
             >
-              К лекции VI
+              К лекции VIII
             </button>
           </div>
           <p className="mt-2.5 text-xs text-[#57534E]">
@@ -187,6 +190,76 @@ export function ChronologyView({
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      {/* Section 2b: Little Tragedies as Historical Models */}
+      <section aria-labelledby="tragedies-models-heading">
+        <div className="pb-3 border-b border-[#E6DFD3] flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+          <div>
+            <h2
+              id="tragedies-models-heading"
+              className="font-editorial text-2xl sm:text-3xl font-semibold text-[#1C1917]"
+            >
+              «Маленькие трагедии» как исторические модели
+            </h2>
+            <p className="mt-1 text-xs text-[#57534E]">
+              По концепции Н. В. Беляка и М. Н. Виролайнен: культурный эпос
+              новоевропейской истории (исторический порядок отличается от
+              привычного порядка цикла).
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-xs whitespace-nowrap">
+            <button
+              type="button"
+              onClick={() => onJumpToLecture('lecture-7')}
+              className="font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+            >
+              К лекции IX
+            </button>
+            <span className="text-[#D6CEBE]" aria-hidden="true">
+              /
+            </span>
+            <button
+              type="button"
+              onClick={() => onJumpToLecture('lecture-8')}
+              className="font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+            >
+              К лекции X
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-[#D6CEBE] text-xs font-mono text-[#57534E]">
+                <th className="py-2.5 pr-4 font-medium">Истор. порядок</th>
+                <th className="py-2.5 pr-4 font-medium">Трагедия</th>
+                <th className="py-2.5 pr-4 font-medium">Историческая модель</th>
+                <th className="py-2.5 font-medium">Столкновение начал</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E6DFD3]">
+              {LITTLE_TRAGEDIES_MODELS.map((row) => (
+                <tr key={row.play} className="align-top">
+                  <td className="py-3.5 pr-4 font-mono text-xs text-[#78350F] tabular-nums whitespace-nowrap">
+                    {row.historicalOrder} ·{' '}
+                    <span className="text-[#57534E]">{row.cycleOrder}</span>
+                  </td>
+                  <td className="py-3.5 pr-4 font-semibold text-[#1C1917] whitespace-nowrap">
+                    {row.play}
+                  </td>
+                  <td className="py-3.5 pr-4 font-medium text-[#1E3A8A]">
+                    {row.model}
+                  </td>
+                  <td className="py-3.5 text-[#292524] leading-relaxed">
+                    {row.conflict}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

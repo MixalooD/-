@@ -43,16 +43,31 @@ test('stripInlineMarkers optionally removes editorial supplements', () => {
   assert.equal(withoutSupplements.includes('**'), false);
 });
 
-test('searchLectures finds Cyrillic terms accurately across all 6 lectures', () => {
-  assert.equal(LECTURES.length, 6);
+test('searchLectures finds Cyrillic terms accurately across all 10 lectures', () => {
+  assert.equal(LECTURES.length, 10);
+
+  const introHits = searchLectures(LECTURES, 'диглоссии');
+  assert.equal(introHits.length, 1);
+  assert.equal(introHits[0].lectureId, 'lecture-intro-2');
+
   const hits = searchLectures(LECTURES, 'Тогенбург');
   assert.equal(hits.length, 1);
   assert.equal(hits[0].lectureId, 'lecture-1');
   assert.ok(hits[0].matchCount >= 2);
 
+  const southernHits = searchLectures(LECTURES, 'Погасло дневное светило');
+  assert.equal(southernHits.length, 1);
+  assert.equal(southernHits[0].lectureId, 'lecture-5');
+
   const pushkinHits = searchLectures(LECTURES, 'Алеко');
   assert.equal(pushkinHits.length, 1);
   assert.equal(pushkinHits[0].lectureId, 'lecture-6');
+
+  const boldinoHits = searchLectures(LECTURES, 'Виролайнен');
+  assert.ok(boldinoHits.some((h) => h.lectureId === 'lecture-7'));
+
+  const tragediesHits = searchLectures(LECTURES, 'Сальери');
+  assert.ok(tragediesHits.some((h) => h.lectureId === 'lecture-8'));
 
   const emptyHits = searchLectures(LECTURES, '   ');
   assert.equal(emptyHits.length, 0);
@@ -63,14 +78,27 @@ test('filterFigures filters by category, Cyrillic query, and sorts reliably', ()
   assert.equal(decembrists.length, 1);
   assert.equal(decembrists[0].id, 'pestel');
 
+  const shishkov = filterFigures(HISTORICAL_FIGURES, 'Шишков', 'writers', 'alpha');
+  assert.ok(shishkov.some((f) => f.id === 'shishkov'));
+
+  const sedakova = filterFigures(HISTORICAL_FIGURES, 'Седакова', 'scholars', 'alpha');
+  assert.equal(sedakova.length, 1);
+  assert.equal(sedakova[0].id, 'sedakova');
+
   const sortedByBirth = filterFigures(HISTORICAL_FIGURES, '', 'all', 'birthYear');
   assert.equal(sortedByBirth[0].id, 'ovid');
   assert.ok(sortedByBirth[0].birthYear < sortedByBirth[sortedByBirth.length - 1].birthYear);
 });
 
 test('filterTimeline filters by era and keeps chronological order', () => {
+  const introEvents = filterTimeline(TIMELINE_EVENTS, 'intro');
+  assert.ok(introEvents.length >= 6);
+  for (let i = 1; i < introEvents.length; i += 1) {
+    assert.ok(introEvents[i].year >= introEvents[i - 1].year);
+  }
+
   const pushkinEvents = filterTimeline(TIMELINE_EVENTS, 'pushkin');
-  assert.ok(pushkinEvents.length >= 5);
+  assert.ok(pushkinEvents.length >= 8);
   for (let i = 1; i < pushkinEvents.length; i += 1) {
     assert.ok(pushkinEvents[i].year >= pushkinEvents[i - 1].year);
   }
@@ -98,7 +126,7 @@ test('buildMarkdownExport outputs structured markdown with optional supplements,
     ]
   );
   assert.match(md, /^# Экспорт лекций/);
-  assert.match(md, /## ЛЕКЦИЯ 2\./);
+  assert.match(md, /## ЛЕКЦИЯ 4\./);
   assert.match(md, /#### Личные заметки на полях/);
   assert.match(md, /Сопоставить кружки начала века\./);
   assert.match(md, /## Приложение\. Указатель персоналий и дат/);
@@ -119,7 +147,7 @@ test('buildPlainTextExport strips markdown formatting and optionally omits suppl
   );
   assert.equal(txt.includes('**'), false);
   assert.equal(txt.includes('(доп!)'), false);
-  assert.match(txt, /ЛЕКЦИЯ 3\./);
+  assert.match(txt, /ЛЕКЦИЯ 5\./);
 });
 
 test('buildExportBundle calculates accurate stats and sorted figures for selected lectures', () => {
