@@ -12,6 +12,8 @@ import { LectureReader } from './components/LectureReader';
 import { FiguresRegistry } from './components/FiguresRegistry';
 import { ChronologyView } from './components/ChronologyView';
 import { ExportStudio } from './components/ExportStudio';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 const NOTES_STORAGE_KEY = 'slovesnost_xix_margin_notes_v1';
 
@@ -138,6 +140,8 @@ export default function App() {
         onQuickExport={handleQuickExport}
       />
 
+      <PWAInstallButton variant="banner" />
+
       <main className="flex-1">
         {activeSection === 'lectures' && (
           <LectureReader
@@ -188,11 +192,16 @@ export default function App() {
             Словесность XIX · Конспект лекций по истории русской литературы
             первой половины XIX века
           </p>
-          <p className="font-mono tabular-nums">
-            Записи № 86, 89, 91–92, 96, 98, 100
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <PWAInstallButton variant="inline" />
+            <p className="font-mono tabular-nums">
+              Записи № 86, 89, 91–92, 96, 98, 100
+            </p>
+          </div>
         </div>
       </footer>
+
+      <OfflineIndicator />
     </div>
   );
 }

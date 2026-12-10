@@ -16,6 +16,11 @@ import {
   buildMarkdownExport,
   buildPlainTextExport,
 } from './exportBuilder';
+import {
+  isIOSUserAgent,
+  isStandaloneDisplayMode,
+  resolveInstallActionMode,
+} from './pwaHelpers';
 
 test('parseInlineFormatting splits bold, italic, and (доп!) tokens safely', () => {
   const tokens = parseInlineFormatting(
@@ -156,4 +161,30 @@ test('buildExportFilename creates clean Cyrillic-safe filenames', () => {
     'Лекция-1-Баллады-Жуковский.md'
   );
   assert.equal(buildExportFilename('   ', 'txt'), 'slovesnost-xix-konspekt.txt');
+});
+
+test('pwaHelpers accurately resolves install action modes and device detection', () => {
+  assert.equal(isIOSUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'), true);
+  assert.equal(isIOSUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0'), false);
+
+  assert.equal(isStandaloneDisplayMode(true, false), true);
+  assert.equal(isStandaloneDisplayMode(false, true), true);
+  assert.equal(isStandaloneDisplayMode(false, false), false);
+
+  assert.equal(
+    resolveInstallActionMode({ isInstalled: true, hasDeferredPrompt: true, isIOS: false }),
+    'hidden'
+  );
+  assert.equal(
+    resolveInstallActionMode({ isInstalled: false, hasDeferredPrompt: true, isIOS: false }),
+    'native'
+  );
+  assert.equal(
+    resolveInstallActionMode({ isInstalled: false, hasDeferredPrompt: false, isIOS: true }),
+    'ios-guide'
+  );
+  assert.equal(
+    resolveInstallActionMode({ isInstalled: false, hasDeferredPrompt: false, isIOS: false }),
+    'none'
+  );
 });

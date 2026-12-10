@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#1E3A8A" />
+  <rect
+    x="28"
+    y="28"
+    width="456"
+    height="456"
+    rx="72"
+    fill="none"
+    stroke="#D6CEBE"
+    stroke-opacity="0.45"
+    stroke-width="6"
+  />
+
+  <!-- Open Archival Book Silhouette -->
+  <path
+    d="M112 162 C112 146 126 136 144 138 C184 142 224 156 256 180 C288 156 328 142 368 138 C386 136 400 146 400 162 L400 320 C400 334 388 344 372 346 C330 350 290 362 256 384 C222 362 182 350 140 346 C124 344 112 334 112 320 Z"
+    fill="#FBF9F5"
+  />
+  <!-- Spine crease -->
+  <path
+    d="M256 180 L256 382"
+    stroke="#1E3A8A"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+  <!-- Left page editorial lines -->
+  <line x1="146" y1="192" x2="226" y2="206" stroke="#78350F" stroke-width="10" stroke-linecap="round" />
+  <line x1="146" y1="228" x2="226" y2="242" stroke="#57534E" stroke-width="8" stroke-linecap="round" stroke-opacity="0.65" />
+  <line x1="146" y1="262" x2="226" y2="276" stroke="#57534E" stroke-width="8" stroke-linecap="round" stroke-opacity="0.65" />
+  <line x1="146" y1="296" x2="206" y2="306" stroke="#57534E" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55" />
+
+  <!-- Right page Roman numeral XIX emblem -->
+  <g stroke="#1E3A8A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- X -->
+    <line x1="286" y1="208" x2="314" y2="254" />
+    <line x1="314" y1="208" x2="286" y2="254" />
+    <!-- I -->
+    <line x1="330" y1="204" x2="330" y2="250" />
+    <!-- X -->
+    <line x1="346" y1="200" x2="374" y2="246" />
+    <line x1="374" y1="200" x2="346" y2="246" />
+  </g>
+  <!-- Right page ornamental rule -->
+  <line x1="288" y1="286" x2="372" y2="274" stroke="#78350F" stroke-width="8" stroke-linecap="round" />
+  <line x1="288" y1="316" x2="348" y2="308" stroke="#57534E" stroke-width="8" stroke-linecap="round" stroke-opacity="0.6" />
+
+  <!-- Bottom bookmark ribbon -->
+  <path
+    d="M242 376 L242 436 L256 420 L270 436 L270 376 Z"
+    fill="#D6CEBE"
+  />
+</svg>
