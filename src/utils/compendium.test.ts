@@ -20,6 +20,8 @@ import {
   isIOSUserAgent,
   isStandaloneDisplayMode,
   resolveInstallActionMode,
+  resolveInstallPanelMode,
+  resolveUpdateStatusCopy,
 } from './pwaHelpers';
 
 test('parseInlineFormatting splits bold, italic, and (доп!) tokens safely', () => {
@@ -215,4 +217,27 @@ test('pwaHelpers accurately resolves install action modes and device detection',
     resolveInstallActionMode({ isInstalled: false, hasDeferredPrompt: false, isIOS: false }),
     'none'
   );
+
+  assert.equal(
+    resolveInstallPanelMode({ isInstalled: true, hasDeferredPrompt: false, isIOS: false }),
+    'installed'
+  );
+  assert.equal(
+    resolveInstallPanelMode({ isInstalled: false, hasDeferredPrompt: true, isIOS: false }),
+    'native'
+  );
+  assert.equal(
+    resolveInstallPanelMode({ isInstalled: false, hasDeferredPrompt: false, isIOS: true }),
+    'ios-guide'
+  );
+  assert.equal(
+    resolveInstallPanelMode({ isInstalled: false, hasDeferredPrompt: false, isIOS: false }),
+    'browser-guide'
+  );
+
+  assert.equal(resolveUpdateStatusCopy('available').canApplyUpdate, true);
+  assert.match(resolveUpdateStatusCopy('available').actionLabel, /Установить обновление/);
+  assert.equal(resolveUpdateStatusCopy('up-to-date').canApplyUpdate, false);
+  assert.match(resolveUpdateStatusCopy('up-to-date').headline, /актуальная версия/i);
+  assert.match(resolveUpdateStatusCopy('offline').headline, /Нет подключения/);
 });

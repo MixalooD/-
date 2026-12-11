@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, RefreshCw, X } from 'lucide-react';
 import type { AppSection } from '../types/compendium';
 
 interface TopBarProps {
   activeSection: AppSection;
   onNavigate: (section: AppSection) => void;
   onQuickExport: () => void;
+  onOpenUpdateCenter: () => void;
+  hasAppUpdate?: boolean;
 }
 
 const NAV_ITEMS: Array<{ id: AppSection; label: string }> = [
@@ -19,6 +21,8 @@ export function TopBar({
   activeSection,
   onNavigate,
   onQuickExport,
+  onOpenUpdateCenter,
+  hasAppUpdate = false,
 }: TopBarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -29,7 +33,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-40 bg-[#FBF9F5] border-b border-[#E6DFD3] print:hidden">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-15 flex items-center justify-between gap-8">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-15 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Single-element editorial wordmark */}
         <button
           type="button"
@@ -64,12 +68,36 @@ export function TopBar({
           })}
         </nav>
 
-        {/* Zone 3: 1 primary action + mobile menu button */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: App update/install trigger + Export CTA + mobile menu */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenUpdateCenter}
+            data-testid="topbar-update-btn"
+            title="Проверить обновления и установить приложение"
+            aria-label="Проверить обновления и установить приложение"
+            className={`relative px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md border transition-colors duration-150 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${
+              hasAppUpdate
+                ? 'bg-[#EEF2FF] text-[#1E3A8A] border-[#93C5FD] hover:bg-[#E0E7FF]'
+                : 'bg-[#F2EDE4] text-[#292524] border-[#D6CEBE] hover:bg-[#E6DFD3] hover:text-[#1C1917]'
+            }`}
+          >
+            <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">
+              {hasAppUpdate ? 'Обновить' : 'Обновления'}
+            </span>
+            {hasAppUpdate && (
+              <span
+                className="w-2 h-2 rounded-full bg-[#1E3A8A] shrink-0"
+                aria-hidden="true"
+              />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={onQuickExport}
-            className="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+            className="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
           >
             Экспорт / PDF
           </button>
@@ -109,6 +137,22 @@ export function TopBar({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenUpdateCenter();
+            }}
+            className="mt-1 pt-2.5 border-t border-[#E6DFD3] w-full text-left px-3 py-2.5 min-h-[44px] text-sm font-medium text-[#1E3A8A] hover:bg-[#F2EDE4]/60 rounded-md transition-colors inline-flex items-center gap-2"
+          >
+            <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {hasAppUpdate
+                ? 'Установить обновление'
+                : 'Обновления и установка'}
+            </span>
+          </button>
         </nav>
       )}
     </header>

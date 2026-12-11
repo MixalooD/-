@@ -13,7 +13,9 @@ import { FiguresRegistry } from './components/FiguresRegistry';
 import { ChronologyView } from './components/ChronologyView';
 import { ExportStudio } from './components/ExportStudio';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { PWAUpdateBanner, PWAUpdateCenter } from './components/PWAUpdateCenter';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { usePWAUpdate } from './hooks/usePWAUpdate';
 
 const NOTES_STORAGE_KEY = 'slovesnost_xix_margin_notes_v1';
 
@@ -51,6 +53,8 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<AppSection>('lectures');
   const [activeLectureId, setActiveLectureId] = useState<string>(LECTURES[0].id);
   const [figureSearchSeed, setFigureSearchSeed] = useState<string>('');
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const { needRefresh } = usePWAUpdate();
 
   const [marginNotes, setMarginNotes] = useState<MarginNote[]>(loadInitialNotes);
 
@@ -138,8 +142,11 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onQuickExport={handleQuickExport}
+        onOpenUpdateCenter={() => setUpdateModalOpen(true)}
+        hasAppUpdate={needRefresh}
       />
 
+      <PWAUpdateBanner />
       <PWAInstallButton variant="banner" />
 
       <main className="flex-1">
@@ -194,6 +201,13 @@ export default function App() {
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <PWAInstallButton variant="inline" />
+            <button
+              type="button"
+              onClick={() => setUpdateModalOpen(true)}
+              className="text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap cursor-pointer"
+            >
+              {needRefresh ? 'Установить обновление' : 'Обновления и установка'}
+            </button>
             <p className="font-mono tabular-nums">
               Тетрадь (4, 8 сент.) · Лист «Южная лирика П.» · Записи № 86, 89, 91–92, 96, 98, 100, 102, 103
             </p>
@@ -201,6 +215,11 @@ export default function App() {
         </div>
       </footer>
 
+      <PWAUpdateCenter
+        isOpen={updateModalOpen}
+        onClose={() => setUpdateModalOpen(false)}
+        lectureCount={LECTURES.length}
+      />
       <OfflineIndicator />
     </div>
   );
