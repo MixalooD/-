@@ -45,8 +45,8 @@ test('stripInlineMarkers optionally removes editorial supplements', () => {
   assert.equal(withoutSupplements.includes('**'), false);
 });
 
-test('searchLectures finds Cyrillic terms accurately across all 10 lectures', () => {
-  assert.equal(LECTURES.length, 10);
+test('searchLectures finds Cyrillic terms accurately across all 12 lectures', () => {
+  assert.equal(LECTURES.length, 12);
 
   const introHits = searchLectures(LECTURES, 'диглоссии');
   assert.equal(introHits.length, 1);
@@ -71,6 +71,14 @@ test('searchLectures finds Cyrillic terms accurately across all 10 lectures', ()
   const tragediesHits = searchLectures(LECTURES, 'Сальери');
   assert.ok(tragediesHits.some((h) => h.lectureId === 'lecture-8'));
 
+  const bronzeHorsemanHits = searchLectures(LECTURES, 'Архангельский');
+  assert.equal(bronzeHorsemanHits.length, 1);
+  assert.equal(bronzeHorsemanHits[0].lectureId, 'lecture-9');
+
+  const captainsDaughterHits = searchLectures(LECTURES, 'Шванвич');
+  assert.equal(captainsDaughterHits.length, 1);
+  assert.equal(captainsDaughterHits[0].lectureId, 'lecture-10');
+
   const emptyHits = searchLectures(LECTURES, '   ');
   assert.equal(emptyHits.length, 0);
 });
@@ -86,6 +94,19 @@ test('filterFigures filters by category, Cyrillic query, and sorts reliably', ()
   const sedakova = filterFigures(HISTORICAL_FIGURES, 'Седакова', 'scholars', 'alpha');
   assert.equal(sedakova.length, 1);
   assert.equal(sedakova[0].id, 'sedakova');
+
+  const petrunina = filterFigures(HISTORICAL_FIGURES, 'Петрунина', 'scholars', 'alpha');
+  assert.equal(petrunina.length, 1);
+  assert.equal(petrunina[0].fullName, 'Петрунина Нина Николаевна');
+  assert.equal(petrunina[0].yearsLabel, '1932–2018');
+
+  const almi = filterFigures(HISTORICAL_FIGURES, 'Альми', 'scholars', 'alpha');
+  assert.equal(almi.length, 1);
+  assert.equal(almi[0].yearsLabel, '1933–2016');
+
+  const toibin = filterFigures(HISTORICAL_FIGURES, 'Тойбин', 'scholars', 'alpha');
+  assert.equal(toibin.length, 1);
+  assert.equal(toibin[0].fullName, 'Тойбин Иосиф Маркович');
 
   const sortedByBirth = filterFigures(HISTORICAL_FIGURES, '', 'all', 'birthYear');
   assert.equal(sortedByBirth[0].id, 'ovid');

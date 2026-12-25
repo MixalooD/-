@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import type { Lecture, TimelineEra, TimelineEvent } from '../types/compendium';
 import {
+  BRONZE_HORSEMAN_INTERPRETATIONS,
   BYRON_VS_PUSHKIN,
+  CAPTAINS_DAUGHTER_POLARITIES,
   LENORA_TRIAD,
   LITTLE_TRAGEDIES_MODELS,
   PUSHKIN_PERIODIZATION,
@@ -53,9 +55,8 @@ export function ChronologyView({
         </h1>
         <p className="mt-2.5 text-sm text-[#57534E] max-w-2xl leading-relaxed">
           Ключевые даты литературного процесса от реформ начала XIX века до
-          Болдинской осени и Пушкинской речи, периодизация «трёх семилетий»
-          А. С. Пушкина, триада переложений «Леноры», диалог с Байроном и
-          четыре «маленькие трагедии» как исторические модели.
+          «Медного всадника», «Капитанской дочки» и Пушкинской речи, периодизация
+          «трёх семилетий» А. С. Пушкина и опорные филологические схемы к экзамену.
         </p>
       </header>
 
@@ -260,6 +261,101 @@ export function ChronologyView({
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* Section 2c: Late Pushkin Comparative Tables (Lectures XI & XII) */}
+      <section className="grid grid-cols-1 xl:grid-cols-2 gap-10">
+        {/* The Bronze Horseman */}
+        <div>
+          <div className="pb-3 border-b border-[#E6DFD3] flex items-baseline justify-between gap-2">
+            <h2 className="font-editorial text-2xl font-semibold text-[#1C1917]">
+              «Медный всадник»: интерпретации конфликта
+            </h2>
+            <button
+              type="button"
+              onClick={() => onJumpToLecture('lecture-9')}
+              className="text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap cursor-pointer"
+            >
+              К лекции XI
+            </button>
+          </div>
+          <p className="mt-2.5 text-xs text-[#57534E]">
+            Экзаменационный вопрос № 20 · сопоставление подходов А. П. Платонова,
+            А. Н. Архангельского, Б. М. Гаспарова и И. Л. Альми.
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-[#D6CEBE] text-xs font-mono text-[#57534E]">
+                  <th className="py-2.5 pr-4 font-medium">Аспект</th>
+                  <th className="py-2.5 pr-4 font-medium">Исследователь</th>
+                  <th className="py-2.5 font-medium">Ключевой тезис</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E6DFD3]">
+                {BRONZE_HORSEMAN_INTERPRETATIONS.map((row) => (
+                  <tr key={row.aspect} className="align-top">
+                    <td className="py-3.5 pr-4 font-medium text-[#1C1917]">
+                      {row.aspect}
+                    </td>
+                    <td className="py-3.5 pr-4 font-mono text-xs text-[#78350F] whitespace-nowrap">
+                      {row.researcher}
+                    </td>
+                    <td className="py-3.5 text-[#292524] leading-relaxed">
+                      {row.thesis}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* The Captain's Daughter */}
+        <div>
+          <div className="pb-3 border-b border-[#E6DFD3] flex items-baseline justify-between gap-2">
+            <h2 className="font-editorial text-2xl font-semibold text-[#1C1917]">
+              «Капитанская дочка»: два мира и два типа поведения
+            </h2>
+            <button
+              type="button"
+              onClick={() => onJumpToLecture('lecture-10')}
+              className="text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap cursor-pointer"
+            >
+              К лекции XII
+            </button>
+          </div>
+          <p className="mt-2.5 text-xs text-[#57534E]">
+            Экзаменационный вопрос № 24 · по статье Ю. М. Лотмана «Идейная
+            структура "Капитанской дочки"» (1962 / 1988).
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-[#D6CEBE] text-xs font-mono text-[#57534E]">
+                  <th className="py-2.5 pr-4 font-medium">Уровень</th>
+                  <th className="py-2.5 pr-4 font-medium">Дворянско-правовой мир</th>
+                  <th className="py-2.5 font-medium">Народно-дарственный мир</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E6DFD3]">
+                {CAPTAINS_DAUGHTER_POLARITIES.map((row) => (
+                  <tr key={row.dimension} className="align-top">
+                    <td className="py-3.5 pr-4 font-medium text-[#1C1917]">
+                      {row.dimension}
+                    </td>
+                    <td className="py-3.5 pr-4 text-[#57534E] leading-relaxed">
+                      {row.nobleWorld}
+                    </td>
+                    <td className="py-3.5 text-[#292524] leading-relaxed">
+                      {row.folkWorld}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
