@@ -4,6 +4,7 @@ import {
   BRONZE_HORSEMAN_INTERPRETATIONS,
   BYRON_VS_PUSHKIN,
   CAPTAINS_DAUGHTER_POLARITIES,
+  LATE_PUSHKIN_SANCTUARIES,
   LENORA_TRIAD,
   LITTLE_TRAGEDIES_MODELS,
   PUSHKIN_PERIODIZATION,
@@ -356,6 +357,58 @@ export function ChronologyView({
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      {/* Section 2d: Late Pushkin Lyric Sanctuaries (Lecture XIII) */}
+      <section aria-labelledby="late-lyric-heading">
+        <div className="pb-3 border-b border-[#E6DFD3] flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+          <div>
+            <h2
+              id="late-lyric-heading"
+              className="font-editorial text-2xl sm:text-3xl font-semibold text-[#1C1917]"
+            >
+              Поздняя лирика Пушкина (1826–1836): тема поэта и духовные «святыни»
+            </h2>
+            <p className="mt-1 text-xs text-[#57534E]">
+              Экзаменационный вопрос № 25 · Семинар 3.1 («поэзия действительности»
+              Л. Я. Гинзбург, онтологическая лирика Е. М. Таборисской и «Каменноостровский цикл» В. П. Старка).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onJumpToLecture('lecture-11')}
+            className="text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap cursor-pointer"
+          >
+            К лекции XIII
+          </button>
+        </div>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-[#D6CEBE] text-xs font-mono text-[#57534E]">
+                <th className="py-2.5 pr-4 font-medium">Духовная опора</th>
+                <th className="py-2.5 pr-4 font-medium">Ключевые тексты</th>
+                <th className="py-2.5 font-medium">Философско-поэтический смысл</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E6DFD3]">
+              {LATE_PUSHKIN_SANCTUARIES.map((row) => (
+                <tr key={row.sanctuary} className="align-top">
+                  <td className="py-3.5 pr-4 font-semibold text-[#1C1917] whitespace-nowrap">
+                    {row.sanctuary}
+                  </td>
+                  <td className="py-3.5 pr-4 font-mono text-xs text-[#78350F] leading-relaxed">
+                    {row.texts}
+                  </td>
+                  <td className="py-3.5 text-[#292524] leading-relaxed">
+                    {row.meaning}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

@@ -45,8 +45,8 @@ test('stripInlineMarkers optionally removes editorial supplements', () => {
   assert.equal(withoutSupplements.includes('**'), false);
 });
 
-test('searchLectures finds Cyrillic terms accurately across all 12 lectures', () => {
-  assert.equal(LECTURES.length, 12);
+test('searchLectures finds Cyrillic terms accurately across all 13 lectures', () => {
+  assert.equal(LECTURES.length, 13);
 
   const introHits = searchLectures(LECTURES, 'диглоссии');
   assert.equal(introHits.length, 1);
@@ -79,6 +79,10 @@ test('searchLectures finds Cyrillic terms accurately across all 12 lectures', ()
   assert.equal(captainsDaughterHits.length, 1);
   assert.equal(captainsDaughterHits[0].lectureId, 'lecture-10');
 
+  const lateLyricHits = searchLectures(LECTURES, 'Пиндемонти');
+  assert.equal(lateLyricHits.length, 1);
+  assert.equal(lateLyricHits[0].lectureId, 'lecture-11');
+
   const emptyHits = searchLectures(LECTURES, '   ');
   assert.equal(emptyHits.length, 0);
 });
@@ -108,8 +112,17 @@ test('filterFigures filters by category, Cyrillic query, and sorts reliably', ()
   assert.equal(toibin.length, 1);
   assert.equal(toibin[0].fullName, 'Тойбин Иосиф Маркович');
 
+  const taborisskaya = filterFigures(HISTORICAL_FIGURES, 'Таборисская', 'scholars', 'alpha');
+  assert.equal(taborisskaya.length, 1);
+  assert.equal(taborisskaya[0].fullName, 'Таборисская Евгения Михайловна');
+  assert.equal(taborisskaya[0].yearsLabel, '1943–2014');
+
+  const stark = filterFigures(HISTORICAL_FIGURES, 'Старк', 'scholars', 'alpha');
+  assert.equal(stark.length, 1);
+  assert.equal(stark[0].yearsLabel, '1945–2014');
+
   const sortedByBirth = filterFigures(HISTORICAL_FIGURES, '', 'all', 'birthYear');
-  assert.equal(sortedByBirth[0].id, 'ovid');
+  assert.equal(sortedByBirth[0].id, 'horace');
   assert.ok(sortedByBirth[0].birthYear < sortedByBirth[sortedByBirth.length - 1].birthYear);
 });
 
