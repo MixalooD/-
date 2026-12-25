@@ -8,6 +8,8 @@ import type {
   MarginNote,
 } from './types/compendium';
 import { TopBar } from './components/TopBar';
+import { Tickets } from './components/Tickets';
+import { ticketFromHash, ticketSection } from './utils/tickets';
 import { LectureReader } from './components/LectureReader';
 import { FiguresRegistry } from './components/FiguresRegistry';
 import { ChronologyView } from './components/ChronologyView';
@@ -51,8 +53,49 @@ function loadInitialNotes(): MarginNote[] {
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<AppSection>('lectures');
+  const [ticketId, setTicketId] = useState(1);
+  const [returnTo, setReturnTo] = useState('');
   const [activeLectureId, setActiveLectureId] = useState<string>(LECTURES[0].id);
   const [figureSearchSeed, setFigureSearchSeed] = useState<string>('');
+  useEffect(() => {
+    function openRoute() {
+      const route = ticketFromHash(location.hash);
+      const origin = route?.number ? '#tickets/' + route.number : '';
+      const target = route?.section && ticketSection(route.section);
+      setReturnTo(target ? origin : '');
+      if (route) setTicketId(route.number);
+      if (target) {
+        setActiveLectureId(target.lecture.id);
+        setActiveSection('lectures');
+      } else {
+        const page = location.hash.slice(1);
+        setActiveSection(route ? 'tickets' : page === 'figures' || page === 'chronology' || page === 'export' ? page : 'lectures');
+        window.scrollTo({top: 0, behavior: 'instant'});
+      }
+    }
+    openRoute();
+    window.addEventListener('hashchange', openRoute);
+    return () => window.removeEventListener('hashchange', openRoute);
+  }, []);
+
+  useEffect(() => {
+    if (!returnTo || activeSection !== 'lectures') return;
+    const route = ticketFromHash(location.hash);
+    const target = route?.section && ticketSection(route.section);
+    if (!target) return;
+    let cancelled = false;
+    const frame = requestAnimationFrame(async () => {
+      await document.fonts.ready;
+      if (!cancelled) document.getElementById(target.section.id)?.scrollIntoView({behavior: 'instant'});
+    });
+    return () => {cancelled = true; cancelAnimationFrame(frame)};
+  }, [returnTo, activeSection, activeLectureId]);
+
+  const navigate = (page: AppSection) => {
+    const hash = page === 'tickets' ? '#tickets/' + ticketId : '#' + page;
+    if (location.hash !== hash) location.hash = hash;
+    else window.scrollTo({ top: 0, behavior: 'instant' });
+  };
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const { needRefresh } = usePWAUpdate();
 
@@ -109,24 +152,24 @@ export default function App() {
         : prev.title,
       selectedLectureIds: [lectureId],
     }));
-    setActiveSection('export');
+    navigate('export');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleJumpToLecture = (lectureId: string) => {
     setActiveLectureId(lectureId);
-    setActiveSection('lectures');
+    navigate('lectures');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleInspectFigure = (figureSortKey: string) => {
     setFigureSearchSeed(figureSortKey);
-    setActiveSection('figures');
+    navigate('figures');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleQuickExport = () => {
-    setActiveSection('export');
+    navigate('export');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -138,8 +181,7 @@ export default function App() {
           if (section === 'figures') {
             setFigureSearchSeed('');
           }
-          setActiveSection(section);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          navigate(section);
         }}
         onQuickExport={handleQuickExport}
         onOpenUpdateCenter={() => setUpdateModalOpen(true)}
@@ -150,12 +192,22 @@ export default function App() {
       <PWAInstallButton variant="banner" />
 
       <main className="flex-1">
+        {activeSection === 'tickets' && <Tickets number={ticketId} />}
+        {activeSection === 'lectures' && returnTo && (
+          <a href={returnTo} className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 rounded-md bg-[#1E3A8A] text-white shadow-md px-4 py-3 text-sm whitespace-nowrap print:hidden">← К вопросу № {ticketId}</a>
+        )}
         {activeSection === 'lectures' && (
           <LectureReader
             lectures={LECTURES}
             figures={HISTORICAL_FIGURES}
             activeLectureId={activeLectureId}
-            onSelectLecture={setActiveLectureId}
+            onSelectLecture={(id) => {
+              if (returnTo) {
+                history.replaceState(null, '', '#lectures');
+                setReturnTo('');
+              }
+              setActiveLectureId(id);
+            }}
             marginNotes={marginNotes}
             onAddNote={handleAddNote}
             onDeleteNote={handleDeleteNote}

@@ -1,0 +1,164 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ExternalLink, List, Printer, Search, X } from 'lucide-react';
+import tickets from '../data/tickets.json';
+import { searchTickets, ticketSection, topics } from '../utils/tickets';
+import './Tickets.css';
+
+type StudyRecord = { done: number[]; notes: Record<string, string> };
+const storageKey = 'slovesnost_xix_tickets_v1';
+
+function readProgress(): StudyRecord {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (Array.isArray(saved?.done) && saved.notes && typeof saved.notes === 'object') {
+      return {done: tickets.filter(t => saved.done.includes(t.id)).map(t => t.id), notes: saved.notes};
+    }
+  } catch { /* Private browsing may disable storage. */ }
+  return {done: [], notes: {}};
+}
+
+export function Tickets({number}: {number: number}) {
+  const [study, setStudy] = useState(readProgress);
+  const [unsaved, setUnsaved] = useState(false);
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('');
+  const [browsing, setBrowsing] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  const ticket = tickets[number - 1];
+  const topic = topics.find(([a,b]) => a <= number && number <= b);
+  const results = searchTickets(query, group, study.done);
+  const completed = study.done.includes(number);
+  const note = study.notes[number] || '';
+  const position = results.indexOf(ticket);
+  const before = position > 0 ? results[position-1] : undefined;
+  const after = results[position >= 0 ? position+1 : 0];
+
+  function save(next: StudyRecord) {
+    setStudy(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setUnsaved(false);
+    } catch { setUnsaved(true); }
+  }
+
+  useEffect(() => {
+    setBrowsing(false);
+  }, [number]);
+
+  useEffect(() => {
+    const panel = list.current;
+    const active = panel?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!panel || !active) return;
+    const y = active.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    if (y < 0 || y + active.offsetHeight > panel.clientHeight) panel.scrollTop += y - panel.clientHeight/3;
+  }, [number, browsing, group, query]);
+
+  function browse(value: boolean) {
+    setBrowsing(value);
+    window.scrollTo({top: 0, behavior: 'instant'});
+  }
+
+  return (
+    <div className={'exam mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 ' + (browsing ? 'browsing' : '')}>
+      <div className="exam-head print:hidden">
+        <h1>Билеты</h1>
+        <div className="exam-meter">
+          <span>Повторено {study.done.length} из {tickets.length}</span>
+          <progress max={tickets.length} value={study.done.length} aria-label="Повторено вопросов" />
+        </div>
+        <button className="exam-list-toggle" onClick={() => browse(!browsing)} aria-expanded={browsing}>
+          {browsing ? <X size={16}/> : <List size={16}/>} {browsing ? 'Закрыть' : 'К списку'}
+        </button>
+      </div>
+      <div className="exam-layout">
+        <aside className="exam-index print:hidden" aria-label="Указатель вопросов">
+          <label className="exam-search">
+            <Search size={17}/>
+            <input type="search" placeholder="Номер, автор или тема" value={query}
+              aria-label="Искать в билетах" onChange={e => setQuery(e.target.value)} />
+          </label>
+          <select aria-label="Раздел или статус" value={group} onChange={e => setGroup(e.target.value)}>
+            <option value="">Все вопросы</option>
+            <option value="pending">Осталось повторить</option>
+            <option value="done">Повторённые</option>
+            {topics.map(([a,b,title]) => <option key={a} value={a}>{a}–{b} · {title}</option>)}
+          </select>
+          <div className="exam-count"><span aria-live="polite">{results.length} из {tickets.length}</span>
+            {(group || query) && <button onClick={() => {setQuery(''); setGroup('');}}>Сбросить</button>}
+          </div>
+          <div className="exam-items" ref={list}>
+            {results.length === 0 && <p className="p-3 text-sm text-stone-600">Нет вопросов по выбранным условиям.</p>}
+            {results.map(t => <a key={t.id} href={'#tickets/' + t.id} onClick={() => browse(false)}
+              aria-current={t.id === number ? 'page' : undefined}>
+              <span className="font-mono">{String(t.id).padStart(2,'0')}</span>
+              <span>{t.title}</span>
+              {study.done.includes(t.id) && <Check size={16} aria-label="Повторено"/>}
+            </a>)}
+          </div>
+        </aside>
+        <article className="exam-paper" key={number}>
+          <div className="exam-tools">
+            <span className="exam-kicker">Вопрос № {number} · {topic?.[2]}</span>
+            <div className="flex gap-2 print:hidden">
+              <button aria-pressed={completed} onClick={() => save({...study,done: completed
+                ? study.done.filter(x => x !== number) : [...study.done,number]})}>
+                <Check size={15}/>{completed ? 'Повторено' : 'Отметить пройденным'}
+              </button>
+              <button aria-label="Печать вопроса" title="Печать вопроса" onClick={() => window.print()}><Printer size={16}/></button>
+            </div>
+          </div>
+          <h2>{ticket.question}</h2>
+          <p className="exam-caption">Формулировка из методички · II курс</p>
+          <div className="exam-plan">
+            <h3>План ответа</h3>
+            <ol>{ticket.plan.map((item,i) => <li key={item}><span>0{i+1}</span>{item}</li>)}</ol>
+          </div>
+          <h3>Краткий разбор</h3>
+          <p className="exam-body">{ticket.summary}</p>
+          {ticket.studies.map(study => <section className="exam-study" key={study.source}>
+            <h3>{study.heading}</h3>
+            {study.paragraphs.map(p => <p className="exam-body" key={p}>{p}</p>)}
+            <p className="exam-caption">По материалам издания · {study.source}</p>
+          </section>)}
+          <div className="exam-practice"><span className="exam-kicker">Для самопроверки</span><p>{ticket.check}</p></div>
+          {ticket.sections.length > 0 && <section>
+            <h3>В лекциях</h3>
+            {ticket.sections.map(num => {
+              const target = ticketSection(num);
+              return target && <a key={num} className="exam-jump" href={'#tickets/' + number + '/' + num}>
+                <span className="font-mono">{num}</span>{target.section.title}<ArrowRight size={15}/>
+              </a>;
+            })}
+          </section>}
+          <section className="exam-reading">
+            <h3>Что прочитать</h3>
+            {ticket.pages.length > 0 && <div className="exam-book">
+              <BookOpen size={18}/>
+              <div>История русской литературы XIX века. Под ред. Е. И. Анненковой и О. В. Евдокимовой, 2012.
+                <strong>{ticket.pages.join('  ·  ')}</strong>
+              </div>
+            </div>}
+            <ul>{ticket.reading.map(ref => <li key={ref}>{ref}</li>)}</ul>
+            {ticket.link && <a href={ticket.link[1]} target="_blank" rel="noreferrer" className="exam-out print:hidden">
+              {ticket.link[0]} <ExternalLink size={14} />
+            </a>}
+          </section>
+          <details className="exam-note print:hidden" open={Boolean(note)}>
+            <summary><ChevronDown size={16}/> Мои заметки</summary>
+            <textarea rows={4} aria-label="Заметка к вопросу" value={note} placeholder="Эпизод, цитата или вопрос для повторения…"
+              onChange={e => save({...study,notes: {...study.notes,[number]:e.target.value}})}/>
+            <p className="exam-caption">Заметки и отметки сохраняются только в этом браузере.</p>
+          </details>
+          {unsaved && <p role="alert">Браузер не сохранил изменения. Скопируйте заметку перед выходом.</p>}
+          {note && <p className="hidden print:block whitespace-pre-wrap">{note}</p>}
+          <div className="exam-nav print:hidden">
+            {before && <a href={'#tickets/' + before.id}><ArrowLeft size={16}/> Вопрос {before.id}</a>}
+            {after && <a className="ml-auto" href={'#tickets/' + after.id}>Вопрос {after.id} <ArrowRight size={16}/></a>}
+          </div>
+          <p className="exam-caption">В методичке дан перечень вопросов без распределения по парам. Планы и разборы подготовлены для повторения. В списке чтения приведены избранные работы. Страницы указаны по печатной нумерации соответствующих изданий.</p>
+        </article>
+      </div>
+    </div>
+  );
+}
+

@@ -12,6 +12,7 @@ interface TopBarProps {
 
 const NAV_ITEMS: Array<{ id: AppSection; label: string }> = [
   { id: 'lectures', label: 'Лекции' },
+  { id: 'tickets', label: 'Билеты' },
   { id: 'figures', label: 'Персоналии' },
   { id: 'chronology', label: 'Хронология' },
   { id: 'export', label: 'Экспорт' },
@@ -33,7 +34,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-40 bg-[#FBF9F5] border-b border-[#E6DFD3] print:hidden">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-15 flex items-center justify-between gap-4 sm:gap-8">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-15 flex items-center justify-between gap-2 xl:gap-8">
         {/* Zone 1: Single-element editorial wordmark */}
         <button
           type="button"
@@ -43,10 +44,10 @@ export function TopBar({
           Словесность XIX
         </button>
 
-        {/* Zone 2: 4 clean single-line text links */}
+        {/* Main navigation */}
         <nav
           aria-label="Основная навигация"
-          className="hidden md:flex items-center gap-7"
+          className="hidden lg:flex items-center gap-4 xl:gap-7"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id;
@@ -97,7 +98,7 @@ export function TopBar({
           <button
             type="button"
             onClick={onQuickExport}
-            className="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+            className="hidden sm:block px-4 py-2 text-sm font-medium text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
           >
             Экспорт / PDF
           </button>
@@ -107,7 +108,7 @@ export function TopBar({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Закрыть меню навигации' : 'Открыть меню навигации'}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#1C1917] hover:bg-[#F2EDE4] rounded-md transition-colors"
+            className="lg:hidden p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#1C1917] hover:bg-[#F2EDE4] rounded-md transition-colors"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -117,7 +118,7 @@ export function TopBar({
       {mobileMenuOpen && (
         <nav
           aria-label="Мобильная навигация"
-          className="md:hidden border-t border-[#E6DFD3] bg-[#FBF9F5] px-4 py-3 flex flex-col gap-1"
+          className="lg:hidden border-t border-[#E6DFD3] bg-[#FBF9F5] px-4 py-3 flex flex-col gap-1"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id;

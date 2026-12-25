@@ -1,0 +1,47 @@
+import tickets from '../data/tickets.json';
+import { LECTURES } from '../data/lectures';
+
+export type Ticket = (typeof tickets)[number];
+export const topics = [
+  [1, 12, 'Начало века и романтизм'],
+  [13, 25, 'А. С. Пушкин'],
+  [26, 32, 'М. Ю. Лермонтов'],
+  [33, 34, 'Русская повесть и Одоевский'],
+  [35, 43, 'Н. В. Гоголь'],
+  [44, 48, 'Кольцов, 1840-е годы и Герцен'],
+] as const;
+
+export function ticketFromHash(hash: string) {
+  const match = /^#tickets(?:\/(\d{1,2})(?:\/(\d+\.\d+))?)?$/.exec(hash);
+  if (!match) return null;
+  const entry = tickets.find(t => t.id === Number(match[1])) ?? tickets[0];
+  return {number: entry.id, section: entry.sections.includes(match[2]) ? match[2] : undefined};
+}
+
+export function ticketSection(number: string) {
+  for (const lecture of LECTURES) {
+    const section = lecture.sections.find(s => s.number === number);
+    if (section) return {lecture, section};
+  }
+}
+
+const normalize = (s: string) => s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\d]+/gu,' ').trim();
+const index = tickets.map(t => normalize([
+  t.title, t.question, ...t.plan, t.summary, t.check, ...t.reading,
+  ...t.studies.flatMap(study => [study.heading, study.source, ...study.paragraphs]),
+  topics.find(([a,b]) => a <= t.id && t.id <= b)?.[2],
+].join(' ')));
+
+export function searchTickets(query: string, group: string, done: number[]) {
+  const terms = normalize(query).split(' ');
+  const range = topics.find(([start]) => String(start) === group);
+  return tickets.filter((ticket,i) => {
+    if (range && (ticket.id < range[0] || ticket.id > range[1])) return false;
+    if (group === 'pending' && done.includes(ticket.id)) return false;
+    if (group === 'done' && !done.includes(ticket.id)) return false;
+    return terms.every(term => /^\d{1,2}$/.test(term)
+      ? ticket.id === Number(term)
+      : index[i].includes(term));
+  });
+}
+
