@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ExternalLink, List, Printer, Search, X } from 'lucide-react';
 import tickets from '../data/tickets.json';
+import answers from '../data/answers.json';
 import { searchTickets, ticketSection, topics } from '../utils/tickets';
 import './Tickets.css';
 
@@ -23,8 +24,10 @@ export function Tickets({number}: {number: number}) {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
   const [browsing, setBrowsing] = useState(false);
+  const [full, setFull] = useState(true);
   const list = useRef<HTMLDivElement>(null);
   const ticket = tickets[number - 1];
+  const answer = answers[number - 1];
   const topic = topics.find(([a,b]) => a <= number && number <= b);
   const results = searchTickets(query, group, study.done);
   const completed = study.done.includes(number);
@@ -113,9 +116,14 @@ export function Tickets({number}: {number: number}) {
             <h3>План ответа</h3>
             <ol>{ticket.plan.map((item,i) => <li key={item}><span>0{i+1}</span>{item}</li>)}</ol>
           </div>
-          <h3>Краткий разбор</h3>
-          <p className="exam-body">{ticket.summary}</p>
-          {ticket.studies.map(study => <section className="exam-study" key={study.source}>
+          <div className="exam-mode" role="group" aria-label="Объём ответа">
+            <button type="button" aria-pressed={full} onClick={() => setFull(true)}>Развёрнутый ответ</button>
+            <button type="button" aria-pressed={!full} onClick={() => setFull(false)}>Кратко</button>
+          </div>
+          {full ? <section className="exam-answer" aria-label="Развёрнутый ответ">
+            {answer.paragraphs.map((p,i) => <p className="exam-body" key={i}>{p}</p>)}
+          </section> : <p className="exam-body">{ticket.summary}</p>}
+          {full && ticket.studies.map(study => <section className="exam-study" key={study.source}>
             <h3>{study.heading}</h3>
             {study.paragraphs.map(p => <p className="exam-body" key={p}>{p}</p>)}
             <p className="exam-caption">По материалам издания · {study.source}</p>
@@ -131,13 +139,16 @@ export function Tickets({number}: {number: number}) {
             })}
           </section>}
           <section className="exam-reading">
-            <h3>Что прочитать</h3>
+            <h3>На чём основан ответ</h3>
+            <p className="exam-evidence">{answer.source}</p>
+            {answer.links.map(([text,url]) => <a key={url} href={url} target="_blank" rel="noreferrer" className="exam-out print:hidden">{text} <ExternalLink size={14}/></a>)}
             {ticket.pages.length > 0 && <div className="exam-book">
               <BookOpen size={18}/>
               <div>История русской литературы XIX века. Под ред. Е. И. Анненковой и О. В. Евдокимовой, 2012.
                 <strong>{ticket.pages.join('  ·  ')}</strong>
               </div>
             </div>}
+            <h3>Литература из методички</h3>
             <ul>{ticket.reading.map(ref => <li key={ref}>{ref}</li>)}</ul>
             {ticket.link && <a href={ticket.link[1]} target="_blank" rel="noreferrer" className="exam-out print:hidden">
               {ticket.link[0]} <ExternalLink size={14} />

@@ -1,4 +1,5 @@
 import tickets from '../data/tickets.json';
+import answers from '../data/answers.json';
 import { LECTURES } from '../data/lectures';
 
 export type Ticket = (typeof tickets)[number];
@@ -28,6 +29,7 @@ export function ticketSection(number: string) {
 const normalize = (s: string) => s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\d]+/gu,' ').trim();
 const index = tickets.map(t => normalize([
   t.title, t.question, ...t.plan, t.summary, t.check, ...t.reading,
+  answers[t.id-1].source, ...answers[t.id-1].paragraphs,
   ...t.studies.flatMap(study => [study.heading, study.source, ...study.paragraphs]),
   topics.find(([a,b]) => a <= t.id && t.id <= b)?.[2],
 ].join(' ')));

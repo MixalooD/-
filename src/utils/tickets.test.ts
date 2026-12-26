@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import tickets from '../data/tickets.json';
+import answers from '../data/answers.json';
 import {searchTickets, ticketFromHash, ticketSection, topics} from './tickets';
 
 test('48 questions in guide order with traceable reading and lecture sections', () => {
@@ -14,6 +15,18 @@ test('48 questions in guide order with traceable reading and lecture sections', 
     for (const s of t.studies) assert.ok(s.source && s.paragraphs.length);
   });
   assert.doesNotMatch(JSON.stringify(tickets), /drive\.google|docs\.google|file:\/\//);
+});
+
+test('one extended answer per question, searchable and safe for publication', () => {
+  assert.equal(answers.length,tickets.length);
+  answers.forEach((a,i) => {
+    assert.equal(a.id,tickets[i].id);
+    assert.ok(a.source && a.paragraphs.length >= 5);
+    assert.ok(a.paragraphs.join(' ').length > 1200);
+    for (const [label,url] of a.links) assert.ok(label && url.startsWith('https://'));
+  });
+  assert.doesNotMatch(JSON.stringify(answers), /drive\.google|docs\.google|file:\/\//);
+  assert.ok(searchTickets('черешни','',[]).some(t=>t.id===21));
 });
 
 test('routing uses only referenced sections, including lecture XIII', () => {
