@@ -1,3 +1,4 @@
+import { TicketLinks } from './TicketLinks';
 import { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { FigureCategory, HistoricalFigure, Lecture } from '../types/compendium';
@@ -58,9 +59,8 @@ export function FiguresRegistry({
           Персоналии, критики и исследователи
         </h1>
         <p className="mt-2.5 text-sm text-[#57534E] max-w-2xl leading-relaxed">
-          Справочник всех исторических лиц, поэтов, декабристов и филологов,
-          упомянутых в курсе лекций, с перекрёстными ссылками на соответствующие
-          разделы.
+          Авторы, современники и исследователи. По ссылкам у каждого имени можно
+          перейти к связанным с ним лекциям и экзаменационным вопросам.
         </p>
       </header>
 
@@ -214,6 +214,7 @@ export function FiguresRegistry({
                     </button>
                   );
                 })}
+                <TicketLinks kind="figures" id={figure.id}/>
               </div>
             </div>
           ))}

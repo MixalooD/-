@@ -1,3 +1,4 @@
+import { TicketLinks } from './TicketLinks';
 import { useMemo, useState } from 'react';
 import type { Lecture, TimelineEra, TimelineEvent } from '../types/compendium';
 import {
@@ -19,6 +20,7 @@ interface ChronologyViewProps {
 
 const ERA_FILTERS: Array<{ id: TimelineEra | 'all'; label: string }> = [
   { id: 'all', label: 'Вся эпоха (1773–1880)' },
+  { id: 'course', label: 'Дополнения к билетам' },
   { id: 'intro', label: 'Рубеж веков и спор о языке' },
   { id: 'ballad', label: 'Баллада и романтизм' },
   { id: 'salon', label: 'Литературный быт и Вяземский' },
@@ -59,6 +61,10 @@ export function ChronologyView({
           «Медного всадника», «Капитанской дочки» и Пушкинской речи, периодизация
           «трёх семилетий» А. С. Пушкина и опорные филологические схемы к экзамену.
         </p>
+        <button type="button" className="mt-4 text-sm text-[#1E3A8A] hover:underline cursor-pointer"
+          onClick={() => document.getElementById('timeline-heading')?.scrollIntoView()}>
+          К ленте дат и билетам ↓
+        </button>
       </header>
 
       {/* Section 1: Pushkin's Three Seven-Year Periods */}
@@ -416,7 +422,7 @@ export function ChronologyView({
       <section aria-labelledby="timeline-heading">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#E6DFD3]">
           <h2
-            id="timeline-heading"
+            id="timeline-heading" style={{scrollMarginTop:100}}
             className="font-editorial text-2xl sm:text-3xl font-semibold text-[#1C1917]"
           >
             Хронологическая лента событий и текстов
@@ -487,6 +493,7 @@ export function ChronologyView({
                       Лекция {lecture.number} · {lecture.shortTitle}
                     </button>
                   )}
+                  <TicketLinks kind="events" id={event.id}/>
                 </div>
               </li>
             );

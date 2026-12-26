@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { context, courseEvents, courseFigures, ticketRefs } from './examContext';
 import tickets from '../data/tickets.json';
 import answers from '../data/answers.json';
 import {searchTickets, ticketFromHash, ticketSection, topics} from './tickets';
@@ -35,6 +36,25 @@ test('routing uses only referenced sections, including lecture XIII', () => {
   assert.equal(ticketSection('13.1')?.lecture.number,13);
   assert.equal(ticketFromHash('#tickets/1/13.1')?.section,undefined);
   assert.equal(ticketFromHash('#lectures'),null);
+});
+
+test('all questions have a second reading, dated events and people with bidirectional links', () => {
+  assert.equal(context.length, tickets.length);
+  for (const list of [courseEvents,courseFigures]) {
+    assert.equal(new Set(list.map(x => x.id)).size,list.length);
+  }
+  for (const [i,t] of context.entries()) {
+    assert.equal(t.id, tickets[i].id);
+    assert.ok(t.heading && t.paragraphs.length >= 2);
+    for (const kind of ['events','figures'] as const) {
+      const ids = t[kind].map(x => x.id);
+      assert.ok(ids.length >= 2);
+      assert.equal(new Set(ids).size, ids.length);
+      for (const id of ids) assert.ok(ticketRefs(kind,id).includes(t.id));
+    }
+  }
+  assert.ok(searchTickets('Соллогуб','',[]).some(t => t.id === 33));
+  assert.ok(searchTickets('Кольцов 1835','',[]).some(t => t.id === 44));
 });
 
 test('search covers numbers, ё, scholarly sources and progress', () => {

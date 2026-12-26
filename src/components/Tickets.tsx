@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ExternalLink, List, Printer, Search, X } from 'lucide-react';
 import tickets from '../data/tickets.json';
 import answers from '../data/answers.json';
+import { context } from '../utils/examContext';
 import { searchTickets, ticketSection, topics } from '../utils/tickets';
 import './Tickets.css';
 
@@ -28,6 +29,7 @@ export function Tickets({number}: {number: number}) {
   const list = useRef<HTMLDivElement>(null);
   const ticket = tickets[number - 1];
   const answer = answers[number - 1];
+  const detail = context[number - 1];
   const topic = topics.find(([a,b]) => a <= number && number <= b);
   const results = searchTickets(query, group, study.done);
   const completed = study.done.includes(number);
@@ -116,12 +118,31 @@ export function Tickets({number}: {number: number}) {
             <h3>План ответа</h3>
             <ol>{ticket.plan.map((item,i) => <li key={item}><span>0{i+1}</span>{item}</li>)}</ol>
           </div>
+          <div className="exam-aids" key={number}>
+            <details>
+              <summary>Хронология · {detail.events.length}</summary>
+              {detail.events.map(e => <div key={e.id}>
+                <strong>{e.yearLabel}</strong> · {e.title}
+                <p>{e.description}</p>
+              </div>)}
+            </details>
+            <details>
+              <summary>Персоналии · {detail.figures.length}</summary>
+              {detail.figures.map(f => <div key={f.id}>
+                <strong>{f.fullName}</strong> · {f.yearsLabel}
+                <p>{f.role}</p>
+                <p>{f.contextInLectures}</p>
+              </div>)}
+            </details>
+          </div>
           <div className="exam-mode" role="group" aria-label="Объём ответа">
             <button type="button" aria-pressed={full} onClick={() => setFull(true)}>Развёрнутый ответ</button>
             <button type="button" aria-pressed={!full} onClick={() => setFull(false)}>Кратко</button>
           </div>
           {full ? <section className="exam-answer" aria-label="Развёрнутый ответ">
             {answer.paragraphs.map((p,i) => <p className="exam-body" key={i}>{p}</p>)}
+            <h3>{detail.heading}</h3>
+            {detail.paragraphs.map(p => <p className="exam-body" key={p}>{p}</p>)}
           </section> : <p className="exam-body">{ticket.summary}</p>}
           {full && ticket.studies.map(study => <section className="exam-study" key={study.source}>
             <h3>{study.heading}</h3>
@@ -140,7 +161,8 @@ export function Tickets({number}: {number: number}) {
           </section>}
           <section className="exam-reading">
             <h3>На чём основан ответ</h3>
-            <p className="exam-evidence">{answer.source}</p>
+            <p className="exam-evidence">{answer.source} {detail.source}</p>
+            {detail.link.length > 0 && <a className="exam-out print:hidden" href={detail.link[1]} target="_blank" rel="noreferrer">{detail.link[0]} <ExternalLink size={14}/></a>}
             {answer.links.map(([text,url]) => <a key={url} href={url} target="_blank" rel="noreferrer" className="exam-out print:hidden">{text} <ExternalLink size={14}/></a>)}
             {ticket.pages.length > 0 && <div className="exam-book">
               <BookOpen size={18}/>

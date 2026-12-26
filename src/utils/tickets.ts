@@ -1,3 +1,4 @@
+import { context } from './examContext';
 import tickets from '../data/tickets.json';
 import answers from '../data/answers.json';
 import { LECTURES } from '../data/lectures';
@@ -30,6 +31,9 @@ const normalize = (s: string) => s.toLowerCase().replaceAll('ё','е').replace(/
 const index = tickets.map(t => normalize([
   t.title, t.question, ...t.plan, t.summary, t.check, ...t.reading,
   answers[t.id-1].source, ...answers[t.id-1].paragraphs,
+  context[t.id-1].heading, context[t.id-1].source, ...context[t.id-1].paragraphs,
+  ...context[t.id-1].events.flatMap(e => [e.yearLabel, e.title, e.description]),
+  ...context[t.id-1].figures.flatMap(f => [f.shortName, f.fullName]),
   ...t.studies.flatMap(study => [study.heading, study.source, ...study.paragraphs]),
   topics.find(([a,b]) => a <= t.id && t.id <= b)?.[2],
 ].join(' ')));

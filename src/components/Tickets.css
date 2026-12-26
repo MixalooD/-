@@ -54,6 +54,15 @@
 .exam-note summary{list-style:none;padding-left:0;font-size:.94rem}
 .exam-note[open] svg{transform:rotate(180deg)}
 .exam-note textarea{width:100%;display:block;padding:12px;margin:10px 0;font-size:1rem}
+.exam-aids{display:flex;flex-wrap:wrap;column-gap:1.4rem;margin-top:.6rem;font-size:.92rem;line-height:1.55}
+.exam-aids details{min-width:0}
+.exam-aids details[open]{width:100%;margin-bottom:6px}
+.exam-aids summary{min-height:44px;padding:11px 0;color:var(--blue);font-weight:600}
+.exam-aids summary:hover{text-decoration:underline;text-underline-offset:4px}
+.exam-aids details div{border-top:1px solid var(--rule);padding:11px 0;break-inside:avoid}
+.exam-aids strong{color:var(--blue)}
+.exam-aids p{color:var(--muted);margin-top:4px}
+.exam-aids+.exam-mode{margin-top:.25rem}
 .exam-mode{display:flex;gap:14px;align-items:stretch;margin:1.15rem 0 1.05rem;border-bottom:1px solid var(--rule)}
 .exam-mode button{font-size:.92rem;line-height:1.3;min-height:44px;font-weight:600;color:var(--muted);padding:10px 2px;border-bottom:2px solid transparent}
 .exam-mode button[aria-pressed=true]{color:var(--blue);border-color:currentColor}
@@ -81,7 +90,7 @@
  .exam-practice{padding:13px}
 }
 @media print{
- .exam-mode{display:none}
+ .exam-mode,.exam-aids details:not([open]){display:none}
  .exam h3,.exam h2{break-after:avoid}
  .exam-evidence{font-size:10pt;line-height:1.4}
  .exam-head,.exam-index,.exam.browsing .exam-index,.exam-tools button,.exam-nav,.exam-note,.exam-out{display:none!important}

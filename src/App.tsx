@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LECTURES } from './data/lectures';
-import { HISTORICAL_FIGURES } from './data/figures';
-import { TIMELINE_EVENTS } from './data/timeline';
+import { courseFigures as HISTORICAL_FIGURES, courseEvents as TIMELINE_EVENTS } from './utils/examContext';
 import type {
   AppSection,
   ExportOptions,
