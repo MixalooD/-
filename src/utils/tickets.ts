@@ -1,5 +1,6 @@
 import { context } from './examContext';
 import tickets from '../data/tickets.json';
+import chapters from '../data/analysisChapters.json';
 import answers from '../data/answers.json';
 import { LECTURES } from '../data/lectures';
 
@@ -27,9 +28,23 @@ export function ticketSection(number: string) {
   }
 }
 
+export function answerParts(number: number) {
+  const i = number-1;
+  const chapter = chapters[i];
+  const initial = answers[i].paragraphs;
+  const [a,b] = chapter.breaks;
+  const groups = [
+    initial.slice(0,a), initial.slice(a,b), initial.slice(b),
+    context[i].paragraphs, chapter.paragraphs,
+  ];
+  if (chapter.extra) groups.push([chapter.extra]);
+  return groups.map((paragraphs,j) => ({ title:tickets[i].plan[j], paragraphs }));
+}
+
 const normalize = (s: string) => s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\d]+/gu,' ').trim();
 const index = tickets.map(t => normalize([
   t.title, t.question, ...t.plan, t.summary, t.check, ...t.reading,
+  ...chapters[t.id-1].paragraphs, chapters[t.id-1].extra, chapters[t.id-1].source,
   answers[t.id-1].source, ...answers[t.id-1].paragraphs,
   context[t.id-1].heading, context[t.id-1].source, ...context[t.id-1].paragraphs,
   ...context[t.id-1].events.flatMap(e => [e.yearLabel, e.title, e.description]),

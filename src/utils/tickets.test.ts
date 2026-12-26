@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { context, courseEvents, courseFigures, ticketRefs } from './examContext';
 import tickets from '../data/tickets.json';
 import answers from '../data/answers.json';
-import {searchTickets, ticketFromHash, ticketSection, topics} from './tickets';
+import chapters from '../data/analysisChapters.json';
+import {answerParts, searchTickets, ticketFromHash, ticketSection, topics} from './tickets';
 
 test('48 questions in guide order with traceable reading and lecture sections', () => {
   assert.equal(tickets.length,48);
   tickets.forEach((t,i) => {
     assert.equal(t.id,i+1);
     assert.equal(topics.filter(([a,b]) => a <= t.id && t.id <= b).length,1);
-    assert.equal(t.plan.length,3);
+    assert.ok(t.plan.length>=5 && t.plan.length<=7);
     assert.ok(t.question && t.summary && t.reading.length && t.check);
     for (const n of t.sections) assert.ok(ticketSection(n),n);
     for (const s of t.studies) assert.ok(s.source && s.paragraphs.length);
@@ -28,6 +29,25 @@ test('one extended answer per question, searchable and safe for publication', ()
   });
   assert.doesNotMatch(JSON.stringify(answers), /drive\.google|docs\.google|file:\/\//);
   assert.ok(searchTickets('черешни','',[]).some(t=>t.id===21));
+});
+
+test('full answers fit the agreed range without plans, names, dates or bibliography', () => {
+  assert.equal(chapters.length,48);
+  for (const t of tickets) {
+    const c=chapters[t.id-1];
+    assert.equal(c.id,t.id);
+    assert.ok(c.source);
+    const parts=answerParts(t.id);
+    assert.deepEqual(parts.map(p => p.title),t.plan);
+    assert.ok(parts.every(p => p.paragraphs.length>0));
+    const body=[...parts,...t.studies].flatMap(p => p.paragraphs);
+    assert.equal(new Set(body).size,body.length);
+    const words=body.join(' ').trim().split(/\s+/).length;
+    assert.ok(words>=650 && words<=800, 'Ticket '+t.id+' has '+words+' words');
+    for (const [name,url] of c.links) assert.ok(name && url.startsWith('https://'));
+  }
+  assert.doesNotMatch(JSON.stringify(chapters), /drive\.google|docs\.google|file:\/\//);
+  assert.ok(searchTickets('Экономиста','',[]).some(t => t.id===34));
 });
 
 test('routing uses only referenced sections, including lecture XIII', () => {

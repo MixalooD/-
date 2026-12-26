@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ExternalLink, List, Printer, Search, X } from 'lucide-react';
 import tickets from '../data/tickets.json';
+import chapters from '../data/analysisChapters.json';
 import answers from '../data/answers.json';
 import { context } from '../utils/examContext';
-import { searchTickets, ticketSection, topics } from '../utils/tickets';
+import { answerParts, searchTickets, ticketSection, topics } from '../utils/tickets';
 import './Tickets.css';
 
 type StudyRecord = { done: number[]; notes: Record<string, string> };
@@ -29,6 +30,16 @@ export function Tickets({number}: {number: number}) {
   const list = useRef<HTMLDivElement>(null);
   const ticket = tickets[number - 1];
   const answer = answers[number - 1];
+  const chapter = chapters[number - 1];
+  const parts = answerParts(number);
+  function goToPart(index: number) {
+    setFull(true);
+    requestAnimationFrame(() => {
+      const target = document.getElementById('answer-part-'+index);
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:'start'});
+    });
+  }
   const detail = context[number - 1];
   const topic = topics.find(([a,b]) => a <= number && number <= b);
   const results = searchTickets(query, group, study.done);
@@ -114,9 +125,11 @@ export function Tickets({number}: {number: number}) {
           </div>
           <h2>{ticket.question}</h2>
           <p className="exam-caption">Формулировка из методички · II курс</p>
-          <div className="exam-plan">
+          <div className="exam-plan" id="answer-plan" tabIndex={-1}>
             <h3>План ответа</h3>
-            <ol>{ticket.plan.map((item,i) => <li key={item}><span>0{i+1}</span>{item}</li>)}</ol>
+            <ol>{ticket.plan.map((item,i) => <li key={item}>
+              <button type="button" onClick={()=>goToPart(i)}><span>0{i+1}</span>{item}</button>
+            </li>)}</ol>
           </div>
           <div className="exam-aids" key={number}>
             <details>
@@ -140,9 +153,15 @@ export function Tickets({number}: {number: number}) {
             <button type="button" aria-pressed={!full} onClick={() => setFull(false)}>Кратко</button>
           </div>
           {full ? <section className="exam-answer" aria-label="Развёрнутый ответ">
-            {answer.paragraphs.map((p,i) => <p className="exam-body" key={i}>{p}</p>)}
-            <h3>{detail.heading}</h3>
-            {detail.paragraphs.map(p => <p className="exam-body" key={p}>{p}</p>)}
+            {parts.map(({title,paragraphs},i) => <section key={title}>
+              <h3 id={'answer-part-'+i} tabIndex={-1}><span className="exam-kicker">0{i+1}</span> {title}</h3>
+              {paragraphs.map(p => <p className="exam-body" key={p}>{p}</p>)}
+            </section>)}
+            <button type="button" className="exam-top print:hidden" onClick={()=>{
+              const plan=document.getElementById('answer-plan');
+              plan?.focus({preventScroll:true});
+              plan?.scrollIntoView({block:'start'});
+            }}>↑ К плану ответа</button>
           </section> : <p className="exam-body">{ticket.summary}</p>}
           {full && ticket.studies.map(study => <section className="exam-study" key={study.source}>
             <h3>{study.heading}</h3>
@@ -162,6 +181,10 @@ export function Tickets({number}: {number: number}) {
           <section className="exam-reading">
             <h3>На чём основан ответ</h3>
             <p className="exam-evidence">{answer.source} {detail.source}</p>
+            <p className="exam-evidence exam-chapter-source">{chapter.source}</p>
+            {chapter.links.length > 0 && <div className="exam-chapter-links print:hidden">
+              {chapter.links.map(([text,url]) => <a key={url} href={url} className="exam-out" target="_blank" rel="noreferrer">{text} <ExternalLink size={13}/></a>)}
+            </div>}
             {detail.link.length > 0 && <a className="exam-out print:hidden" href={detail.link[1]} target="_blank" rel="noreferrer">{detail.link[0]} <ExternalLink size={14}/></a>}
             {answer.links.map(([text,url]) => <a key={url} href={url} target="_blank" rel="noreferrer" className="exam-out print:hidden">{text} <ExternalLink size={14}/></a>)}
             {ticket.pages.length > 0 && <div className="exam-book">
@@ -171,6 +194,7 @@ export function Tickets({number}: {number: number}) {
               </div>
             </div>}
             <h3>Литература из методички</h3>
+            <p className="exam-caption">Подборка по теме вопроса из программы и семинаров. Использованные в ответе работы указаны выше.</p>
             <ul>{ticket.reading.map(ref => <li key={ref}>{ref}</li>)}</ul>
             {ticket.link && <a href={ticket.link[1]} target="_blank" rel="noreferrer" className="exam-out print:hidden">
               {ticket.link[0]} <ExternalLink size={14} />
