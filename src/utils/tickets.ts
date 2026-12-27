@@ -3,6 +3,7 @@ import tickets from '../data/tickets.json';
 import chapters from '../data/analysisChapters.json';
 import answers from '../data/answers.json';
 import { LECTURES } from '../data/lectures';
+import { lectureTickets } from '../data/lectureTickets';
 
 export type Ticket = (typeof tickets)[number];
 export const topics = [
@@ -15,10 +16,15 @@ export const topics = [
 ] as const;
 
 export function ticketFromHash(hash: string) {
-  const match = /^#tickets(?:\/(\d{1,2})(?:\/(\d+\.\d+))?)?$/.exec(hash);
+  const match = /^#tickets(?:\/(\d{1,2})(?:\/(?:(\d+\.\d+)|part\/([1-9])|(sources)))?)?$/.exec(hash);
   if (!match) return null;
   const entry = tickets.find(t => t.id === Number(match[1])) ?? tickets[0];
-  return {number: entry.id, section: entry.sections.includes(match[2]) ? match[2] : undefined};
+  const part = Number(match[3]);
+  return {
+    number: entry.id,
+    section: entry.sections.includes(match[2]) ? match[2] : undefined,
+    target: match[4] ? 'answer-sources' : part && part <= entry.plan.length ? 'answer-part-' + (part - 1) : undefined,
+  };
 }
 
 export function ticketSection(number: string) {
@@ -42,7 +48,23 @@ export function answerParts(number: number) {
 }
 
 const normalize = (s: string) => s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\d]+/gu,' ').trim();
+const guide = lectureTickets.map(([section,number,part,concepts]) => ({
+  section,number,part,concepts,
+  title:part ? tickets[number-1].plan[part-1] : 'Источники ответа',
+  href:'#tickets/'+number+(part ? '/part/'+part : '/sources'),
+}));
+
+export function sectionAnswers(section: string) {
+  return guide.filter(item => item.section===section);
+}
+
+export function conceptAnswer(term: string, number?: number) {
+  const key=normalize(term);
+  return key ? guide.find(item=>(!number || item.number===number) && item.concepts.some(c=>normalize(c)===key)) : undefined;
+}
+
 const index = tickets.map(t => normalize([
+  ...guide.filter(item => item.number===t.id).flatMap(item => item.concepts),
   t.title, t.question, ...t.plan, t.summary, t.check, ...t.reading,
   ...chapters[t.id-1].paragraphs, chapters[t.id-1].extra, chapters[t.id-1].source,
   answers[t.id-1].source, ...answers[t.id-1].paragraphs,
@@ -55,11 +77,13 @@ const index = tickets.map(t => normalize([
 
 export function searchTickets(query: string, group: string, done: number[]) {
   const terms = normalize(query).split(' ');
+  const exact = conceptAnswer(query);
   const range = topics.find(([start]) => String(start) === group);
   return tickets.filter((ticket,i) => {
     if (range && (ticket.id < range[0] || ticket.id > range[1])) return false;
     if (group === 'pending' && done.includes(ticket.id)) return false;
     if (group === 'done' && !done.includes(ticket.id)) return false;
+    if (exact?.number===ticket.id) return true;
     return terms.every(term => /^\d{1,2}$/.test(term)
       ? ticket.id === Number(term)
       : index[i].includes(term));

@@ -4,7 +4,9 @@ import { context, courseEvents, courseFigures, ticketRefs } from './examContext'
 import tickets from '../data/tickets.json';
 import answers from '../data/answers.json';
 import chapters from '../data/analysisChapters.json';
-import {answerParts, searchTickets, ticketFromHash, ticketSection, topics} from './tickets';
+import { LECTURES } from '../data/lectures';
+import { lectureTickets } from '../data/lectureTickets';
+import {conceptAnswer,sectionAnswers,answerParts, searchTickets, ticketFromHash, ticketSection, topics} from './tickets';
 
 test('48 questions in guide order with traceable reading and lecture sections', () => {
   assert.equal(tickets.length,48);
@@ -48,6 +50,46 @@ test('full answers fit the agreed range without plans, names, dates or bibliogra
   }
   assert.doesNotMatch(JSON.stringify(chapters), /drive\.google|docs\.google|file:\/\//);
   assert.ok(searchTickets('Экономиста','',[]).some(t => t.id===34));
+});
+
+test('all course topics and sections have working links to the relevant answers', () => {
+  const allTopics = LECTURES.flatMap(lecture => lecture.keyConcepts);
+  assert.equal(allTopics.length,65);
+  assert.deepEqual(lectureTickets.flatMap(row=>row[3]).sort(),[...allTopics].sort());
+  for (const lecture of LECTURES) {
+    for (const s of lecture.sections) assert.ok(sectionAnswers(s.number).length,s.title);
+    for (const topic of lecture.keyConcepts) {
+      const hit = conceptAnswer(topic);
+      assert.ok(hit && hit.part && ticketSection(hit.section)?.lecture===lecture,topic);
+      assert.ok(searchTickets(topic,'',[]).some(t=>t.id===hit.number),topic);
+    }
+  }
+  for (const [section,number,part] of lectureTickets) {
+    const t=tickets[number-1];
+    assert.ok(t.sections.includes(section));
+    const link=sectionAnswers(section).find(l => l.number===number && l.part===part);
+    assert.ok(link?.title);
+    const route=ticketFromHash(link.href);
+    assert.equal(route?.number,number);
+    assert.equal(route?.target,part ? 'answer-part-'+(part-1) : 'answer-sources');
+  }
+  for (const t of tickets) for (const s of t.sections) {
+    assert.ok(sectionAnswers(s).some(link => link.number===t.id));
+  }
+});
+
+test('diglossia is explained in the actual answer and searchable in both modes', () => {
+  assert.equal(conceptAnswer('ДИГЛОССИЯ')?.href,'#tickets/1/part/2');
+  const topic = answerParts(1)[1];
+  assert.match(topic.title,/Диглоссия/);
+  for (const s of [topic.paragraphs.join(' '),tickets[0].summary]){
+    assert.match(s,/Диглоссия —/);
+    assert.match(s,/повседневн/);
+    assert.match(s,/церковнославянск/);
+  }
+  assert.match(tickets[0].check,/диглоссия/);
+  assert.deepEqual(searchTickets('диглоссия','',[]).map(t=>t.id),[1]);
+  assert.equal(ticketFromHash('#tickets/1/part/8')?.target,undefined);
 });
 
 test('routing uses only referenced sections, including lecture XIII', () => {

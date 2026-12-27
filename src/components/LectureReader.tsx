@@ -16,6 +16,7 @@ import type {
   MarginNote,
 } from '../types/compendium';
 import { COMPENDIUM_META } from '../data/lectures';
+import { conceptAnswer, sectionAnswers } from '../utils/tickets';
 import { searchLectures } from '../utils/lectureSearch';
 import { ArchivalPlate } from './ArchivalPlate';
 import { RichText } from './RichText';
@@ -291,17 +292,15 @@ export function LectureReader({
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#57534E]">
-              <span className="font-medium text-[#292524]">Ключевые темы:</span>
-              {activeLecture.keyConcepts.map((concept, idx) => (
-                <span key={concept}>
-                  {concept}
-                  {idx < activeLecture.keyConcepts.length - 1 && (
-                    <span className="ml-2 text-[#A8A29E]" aria-hidden="true">
-                      ·
-                    </span>
-                  )}
-                </span>
-              ))}
+              <span className="font-medium text-[#292524]">Темы в билетах</span>
+              {activeLecture.keyConcepts.map(concept => {
+                const hit = conceptAnswer(concept);
+                return hit ? <a key={concept} href={hit.href}
+                  className="inline-block py-1 text-[#1E3A8A] underline underline-offset-4 decoration-[#C2C8D5] hover:decoration-current"
+                  title={'Билет № '+hit.number+' · '+hit.title}>
+                  {concept} <span className="whitespace-nowrap text-[#78350F]">№ {hit.number}</span>
+                </a> : <span key={concept}>{concept}</span>;
+              })}
             </div>
           </header>
 
@@ -338,6 +337,14 @@ export function LectureReader({
                   <h3 className="font-editorial text-2xl sm:text-[1.7rem] font-semibold text-[#1C1917] leading-snug">
                     {section.title}
                   </h3>
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-[#1E3A8A] print:hidden">
+                  {sectionAnswers(section.number).map(hit =>
+                    <a key={hit.href} href={hit.href} className="py-1 underline-offset-4 hover:underline">
+                      <span className="whitespace-nowrap">Билет № {hit.number}</span> · {hit.title} <span aria-hidden="true">→</span>
+                    </a>
+                  )}
                 </div>
 
                 <div className="mt-5 space-y-5 max-w-[68ch]">

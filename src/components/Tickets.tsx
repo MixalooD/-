@@ -4,7 +4,7 @@ import tickets from '../data/tickets.json';
 import chapters from '../data/analysisChapters.json';
 import answers from '../data/answers.json';
 import { context } from '../utils/examContext';
-import { answerParts, searchTickets, ticketSection, topics } from '../utils/tickets';
+import { answerParts, conceptAnswer, searchTickets, ticketFromHash, ticketSection, topics } from '../utils/tickets';
 import './Tickets.css';
 
 type StudyRecord = { done: number[]; notes: Record<string, string> };
@@ -58,7 +58,29 @@ export function Tickets({number}: {number: number}) {
   }
 
   useEffect(() => {
-    setBrowsing(false);
+    let frame = 0;
+    function followLink() {
+      cancelAnimationFrame(frame);
+      const route = ticketFromHash(location.hash);
+      if (!route || route.number!==number) return;
+      setBrowsing(false);
+      const id=route.target;
+      if (!id) return;
+      setFull(true);
+      frame=requestAnimationFrame(async () => {
+        await document.fonts.ready;
+        if (ticketFromHash(location.hash)?.target!==id) return;
+        const target=document.getElementById(id);
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:'start',behavior:'instant'});
+      });
+    }
+    followLink();
+    window.addEventListener('hashchange',followLink);
+    return () => {
+      window.removeEventListener('hashchange',followLink);
+      cancelAnimationFrame(frame);
+    };
   }, [number]);
 
   useEffect(() => {
@@ -104,12 +126,18 @@ export function Tickets({number}: {number: number}) {
           </div>
           <div className="exam-items" ref={list}>
             {results.length === 0 && <p className="p-3 text-sm text-stone-600">Нет вопросов по выбранным условиям.</p>}
-            {results.map(t => <a key={t.id} href={'#tickets/' + t.id} onClick={() => browse(false)}
+            {results.map(t => {
+              const hit=conceptAnswer(query,t.id);
+              return <a key={t.id} href={hit?.href ?? '#tickets/' + t.id} onClick={() => {
+                browse(false);
+                if (hit && location.hash===hit.href) goToPart(hit.part-1);
+              }}
               aria-current={t.id === number ? 'page' : undefined}>
               <span className="font-mono">{String(t.id).padStart(2,'0')}</span>
-              <span>{t.title}</span>
+              <span>{t.title}{hit && <small className="block mt-1 text-[#1E3A8A]">Пункт {hit.part} · {hit.title}</small>}</span>
               {study.done.includes(t.id) && <Check size={16} aria-label="Повторено"/>}
-            </a>)}
+            </a>;
+            })}
           </div>
         </aside>
         <article className="exam-paper" key={number}>
@@ -179,7 +207,7 @@ export function Tickets({number}: {number: number}) {
             })}
           </section>}
           <section className="exam-reading">
-            <h3>На чём основан ответ</h3>
+            <h3 id="answer-sources" tabIndex={-1} className="scroll-mt-24">На чём основан ответ</h3>
             <p className="exam-evidence">{answer.source} {detail.source}</p>
             <p className="exam-evidence exam-chapter-source">{chapter.source}</p>
             {chapter.links.length > 0 && <div className="exam-chapter-links print:hidden">
