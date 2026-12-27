@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { enterVisit, trackReading } from './utils/visits';
+import { PersonCard } from './components/StudyCards';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { LECTURES } from './data/lectures';
 import { courseFigures as HISTORICAL_FIGURES, courseEvents as TIMELINE_EVENTS } from './utils/examContext';
 import type {
@@ -55,45 +57,77 @@ export default function App() {
   const [ticketId, setTicketId] = useState(1);
   const [returnTo, setReturnTo] = useState('');
   const [activeLectureId, setActiveLectureId] = useState<string>(LECTURES[0].id);
-  const [figureSearchSeed, setFigureSearchSeed] = useState<string>('');
-  useEffect(() => {
-    function openRoute() {
-      const route = ticketFromHash(location.hash);
-      const origin = route?.number ? '#tickets/' + route.number : '';
-      const target = route?.section && ticketSection(route.section);
-      setReturnTo(target ? origin : '');
+  const [person,setPerson]=useState('');
+  const [entry,setEntry]=useState(enterVisit);
+  useLayoutEffect(() => {
+    const stop=trackReading();
+    function openRoute(e?:HashChangeEvent) {
+      const next=enterVisit();
+      const route=ticketFromHash(location.hash);
+      const target=route?.section ? ticketSection(route.section) : undefined;
+      const page=location.hash.slice(1);
+      const lecture=target?.lecture ?? LECTURES.find(l=>page==='lectures/'+l.number || l.sections.some(s=>s.id===page));
+      if (lecture) setActiveLectureId(lecture.id);
+      else if (!page || page==='lectures') setActiveLectureId(LECTURES[0].id);
       if (route) setTicketId(route.number);
-      if (target) {
-        setActiveLectureId(target.lecture.id);
-        setActiveSection('lectures');
-      } else {
-        const page = location.hash.slice(1);
-        setActiveSection(route ? 'tickets' : page === 'figures' || page === 'chronology' || page === 'export' ? page : 'lectures');
-        window.scrollTo({top: 0, behavior: 'instant'});
-      }
+      setReturnTo(target ? '#tickets/'+route?.number : '');
+      setActiveSection(lecture ? 'lectures' : route ? 'tickets' : page==='figures'||page==='chronology'||page==='export' ? page : 'lectures');
+      setEntry(e ? next : {...next,restore:false});
+      setPerson('');
     }
     openRoute();
-    window.addEventListener('hashchange', openRoute);
-    return () => window.removeEventListener('hashchange', openRoute);
-  }, []);
-
-  useEffect(() => {
-    if (!returnTo || activeSection !== 'lectures') return;
-    const route = ticketFromHash(location.hash);
-    const target = route?.section && ticketSection(route.section);
-    if (!target) return;
-    let cancelled = false;
-    const frame = requestAnimationFrame(async () => {
-      await document.fonts.ready;
-      if (!cancelled) document.getElementById(target.section.id)?.scrollIntoView({behavior: 'instant'});
-    });
-    return () => {cancelled = true; cancelAnimationFrame(frame)};
-  }, [returnTo, activeSection, activeLectureId]);
-
-  const navigate = (page: AppSection) => {
-    const hash = page === 'tickets' ? '#tickets/' + ticketId : '#' + page;
-    if (location.hash !== hash) location.hash = hash;
-    else window.scrollTo({ top: 0, behavior: 'instant' });
+    window.addEventListener('hashchange',openRoute);
+    return ()=>{stop();window.removeEventListener('hashchange',openRoute)};
+  },[]);
+  useLayoutEffect(()=>{
+    const {visit,restore}=entry;
+    const route=ticketFromHash(visit.hash);
+    const section=route?.section ? ticketSection(route.section)?.section.id : undefined;
+    const anchor=section ?? route?.target ?? visit.hash.slice(1);
+    const y=visit.y,railY=visit.rail;
+    let cancelled=false;
+    function position() {
+      if(cancelled || location.hash!==visit.hash)return;
+      const target=document.getElementById(anchor);
+      if (restore) {
+        window.scrollTo({top:y,behavior:'instant'});
+        const rail=document.querySelector('[data-reading-rail]');
+        if (rail && railY!==undefined) rail.scrollTop=railY;
+      }
+      else if (target && anchor) {
+        if (route?.target) target.focus({preventScroll:true});
+        target.scrollIntoView({behavior:'instant',block:'start'});
+      } else window.scrollTo({top:0,behavior:'instant'});
+    }
+    if (restore && visit.open) {
+      document.querySelectorAll<HTMLDetailsElement>('main details').forEach((el,i)=>{
+        if(visit.open?.[i]!==undefined) el.open=visit.open[i];
+      });
+    }
+    position();
+    // A late font swap may change the anchor offset. Never rewind a reader
+    // who has already started scrolling or opened a person card.
+    const events=['pointerdown','touchstart','wheel','keydown'];
+    const stop=()=>{ cancelled=true; };
+    for(const type of events) window.addEventListener(type,stop,{passive:true,capture:true});
+    const frame=requestAnimationFrame(()=>{document.fonts.ready.then(position);});
+    return ()=>{
+      stop();
+      cancelAnimationFrame(frame);
+      for(const type of events) window.removeEventListener(type,stop,true);
+    };
+  },[entry,activeSection,activeLectureId,ticketId]);
+  function openHash(hash:string) {
+    if(location.hash!==hash) location.hash=hash;
+    else window.scrollTo({top:0,behavior:'instant'});
+  }
+  const jumpLecture=(id:string, sectionId?:string)=>{
+    const lec=LECTURES.find(l=>l.id===id);
+    if(lec) openHash(sectionId ? '#'+sectionId : '#lectures/'+lec.number);
+  };
+  const navigate=(page:AppSection)=>{
+    if(page==='lectures')jumpLecture(activeLectureId);
+    else openHash(page==='tickets' ? '#tickets/'+ticketId : '#'+page);
   };
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const { needRefresh } = usePWAUpdate();
@@ -152,36 +186,20 @@ export default function App() {
       selectedLectureIds: [lectureId],
     }));
     navigate('export');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
-  const handleJumpToLecture = (lectureId: string) => {
-    setActiveLectureId(lectureId);
-    navigate('lectures');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleInspectFigure = (figureSortKey: string) => {
-    setFigureSearchSeed(figureSortKey);
-    navigate('figures');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleQuickExport = () => {
     navigate('export');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917] print:bg-white">
       <TopBar
         activeSection={activeSection}
-        onNavigate={(section) => {
-          if (section === 'figures') {
-            setFigureSearchSeed('');
-          }
-          navigate(section);
-        }}
+        onNavigate={navigate}
+        canBack={entry.visit.depth>0}
         onQuickExport={handleQuickExport}
         onOpenUpdateCenter={() => setUpdateModalOpen(true)}
         hasAppUpdate={needRefresh}
@@ -190,38 +208,31 @@ export default function App() {
       <PWAUpdateBanner />
       <PWAInstallButton variant="banner" />
 
-      <main className="flex-1">
-        {activeSection === 'tickets' && <Tickets number={ticketId} />}
+      {person && <PersonCard id={person} onClose={()=>setPerson('')}/>}
+      <main key={entry.visit.key} className="flex-1">
+        {activeSection === 'tickets' && <Tickets number={ticketId} onPerson={setPerson} />}
         {activeSection === 'lectures' && returnTo && (
-          <a href={returnTo} className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 rounded-md bg-[#1E3A8A] text-white shadow-md px-4 py-3 text-sm whitespace-nowrap print:hidden">← К вопросу № {ticketId}</a>
+          <a href={returnTo} onClick={e=>{ if(entry.visit.depth && history.state?.slovesnostVisit?.previous?.match(/^#tickets\/\d+(?:\/part\/\d+)?$/)) { e.preventDefault();history.back(); } }} className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 rounded-md bg-[#1E3A8A] text-white shadow-md px-4 py-3 text-sm whitespace-nowrap print:hidden">← К вопросу № {ticketId}</a>
         )}
         {activeSection === 'lectures' && (
           <LectureReader
             lectures={LECTURES}
             figures={HISTORICAL_FIGURES}
             activeLectureId={activeLectureId}
-            onSelectLecture={(id) => {
-              if (returnTo) {
-                history.replaceState(null, '', '#lectures');
-                setReturnTo('');
-              }
-              setActiveLectureId(id);
-            }}
+            onSelectLecture={jumpLecture}
             marginNotes={marginNotes}
             onAddNote={handleAddNote}
             onDeleteNote={handleDeleteNote}
             onExportLecture={handleExportLecture}
-            onInspectFigure={handleInspectFigure}
+            onInspectFigure={setPerson}
           />
         )}
 
         {activeSection === 'figures' && (
           <FiguresRegistry
-            key={figureSearchSeed || 'all-figures'}
             figures={HISTORICAL_FIGURES}
             lectures={LECTURES}
-            initialSearch={figureSearchSeed}
-            onJumpToLecture={handleJumpToLecture}
+            onJumpToLecture={jumpLecture}
           />
         )}
 
@@ -229,7 +240,7 @@ export default function App() {
           <ChronologyView
             events={TIMELINE_EVENTS}
             lectures={LECTURES}
-            onJumpToLecture={handleJumpToLecture}
+            onJumpToLecture={jumpLecture}
           />
         )}
 

@@ -1,3 +1,4 @@
+import { useVisitValue } from '../utils/visits';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -25,12 +26,12 @@ interface LectureReaderProps {
   lectures: Lecture[];
   figures: HistoricalFigure[];
   activeLectureId: string;
-  onSelectLecture: (lectureId: string) => void;
+  onSelectLecture: (lectureId: string,section?:string) => void;
   marginNotes: MarginNote[];
   onAddNote: (lectureId: string, content: string, sectionTitle?: string) => void;
   onDeleteNote: (noteId: string) => void;
   onExportLecture: (lectureId: string) => void;
-  onInspectFigure: (figureName: string) => void;
+  onInspectFigure: (figureId: string) => void;
 }
 
 export function LectureReader({
@@ -44,10 +45,10 @@ export function LectureReader({
   onExportLecture,
   onInspectFigure,
 }: LectureReaderProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [highlightSupplements, setHighlightSupplements] = useState(true);
-  const [noteInput, setNoteInput] = useState('');
-  const [noteSection, setNoteSection] = useState('');
+  const [searchQuery, setSearchQuery] = useVisitValue('lectureSearch','');
+  const [highlightSupplements, setHighlightSupplements] = useVisitValue('highlights',true);
+  const [noteInput, setNoteInput] = useVisitValue('noteDraft','');
+  const [noteSection, setNoteSection] = useVisitValue('noteSection','');
   const [noteError, setNoteError] = useState('');
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -59,11 +60,10 @@ export function LectureReader({
 
   useEffect(() => {
     const activeTabEl = tabRefs.current[activeLecture.id];
-    activeTabEl?.scrollIntoView({
-      behavior: 'smooth',
-      inline: 'center',
-      block: 'nearest',
-    });
+    if(activeTabEl?.parentElement) {
+      const el=activeTabEl.parentElement;
+      el.scrollLeft=activeTabEl.offsetLeft-el.offsetLeft-(el.clientWidth-activeTabEl.offsetWidth)/2;
+    }
   }, [activeLecture.id]);
 
   const searchHits = useMemo(
@@ -85,12 +85,7 @@ export function LectureReader({
   );
 
   const handleJumpToSection = (lectureId: string, sectionId: string) => {
-    onSelectLecture(lectureId);
-    setSearchQuery('');
-    window.setTimeout(() => {
-      const target = document.getElementById(sectionId);
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
+    onSelectLecture(lectureId,sectionId);
   };
 
   const handleNoteSubmit = (event: React.FormEvent) => {
@@ -202,7 +197,7 @@ export function LectureReader({
                         type="button"
                         onClick={() => {
                           onSelectLecture(hit.lectureId);
-                          setSearchQuery('');
+
                         }}
                         className="font-editorial text-lg font-semibold text-[#1E3A8A] hover:underline text-left cursor-pointer"
                       >
@@ -371,7 +366,7 @@ export function LectureReader({
                 type="button"
                 onClick={() => {
                   onSelectLecture(prevLecture.id);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+
                 }}
                 className="group text-left py-2 px-3 -mx-3 rounded-md hover:bg-[#F2EDE4] transition-colors cursor-pointer"
               >
@@ -392,7 +387,7 @@ export function LectureReader({
                 type="button"
                 onClick={() => {
                   onSelectLecture(nextLecture.id);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+
                 }}
                 className="group text-left sm:text-right py-2 px-3 -mx-3 rounded-md hover:bg-[#F2EDE4] transition-colors cursor-pointer"
               >
@@ -409,7 +404,7 @@ export function LectureReader({
         </article>
 
         {/* Right Margin Rail (30%): TOC, Personal Margin Notes, Mentioned Figures, Export */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-8 print:hidden">
+        <aside data-reading-rail="" className="lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-3 space-y-8 print:hidden">
           {/* Table of Contents for Current Lecture */}
           <div className="pb-6 border-b border-[#E6DFD3]">
             <h3 className="font-editorial text-xl font-semibold text-[#1C1917]">
@@ -573,7 +568,7 @@ export function LectureReader({
                 <li key={fig.id} className="py-2 first:pt-0">
                   <button
                     type="button"
-                    onClick={() => onInspectFigure(fig.sortKey)}
+                    aria-haspopup="dialog" onClick={() => onInspectFigure(fig.id)}
                     className="w-full text-left group flex items-baseline justify-between gap-2 cursor-pointer"
                   >
                     <span className="text-sm text-[#292524] group-hover:text-[#1E3A8A] transition-colors">

@@ -1,5 +1,6 @@
+import { useVisitValue } from '../utils/visits';
 import { TicketLinks } from './TicketLinks';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Lecture, TimelineEra, TimelineEvent } from '../types/compendium';
 import {
   BRONZE_HORSEMAN_INTERPRETATIONS,
@@ -33,7 +34,7 @@ export function ChronologyView({
   lectures,
   onJumpToLecture,
 }: ChronologyViewProps) {
-  const [selectedEra, setSelectedEra] = useState<TimelineEra | 'all'>('all');
+  const [selectedEra, setSelectedEra] = useVisitValue<TimelineEra | 'all'>('era','all');
 
   const lectureMap = useMemo(() => {
     const map = new Map<string, Lecture>();

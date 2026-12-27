@@ -1,5 +1,8 @@
+import { useVisitValue } from '../utils/visits';
+import tickets from '../data/tickets.json';
+import { ticketRefs } from '../utils/examContext';
 import { TicketLinks } from './TicketLinks';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Search, X } from 'lucide-react';
 import type { FigureCategory, HistoricalFigure, Lecture } from '../types/compendium';
 import { filterFigures } from '../utils/lectureSearch';
@@ -32,10 +35,14 @@ export function FiguresRegistry({
   initialSearch = '',
   onJumpToLecture,
 }: FiguresRegistryProps) {
-  const [query, setQuery] = useState(initialSearch);
-  const [category, setCategory] = useState<FigureCategory | 'all'>('all');
-  const [sortBy, setSortBy] = useState<'alpha' | 'birthYear'>('alpha');
-
+  const [query,setQuery]=useVisitValue('query',initialSearch);
+  const [category,setCategory]=useVisitValue<FigureCategory|'all'>('category','all');
+  const [sortBy,setSortBy]=useVisitValue('sortBy','alpha');
+  const [lecture,setLecture]=useVisitValue('lecture','');
+  const [ticket,setTicket]=useVisitValue('ticket','');
+  function reset(){
+    setQuery('');setCategory('all');setLecture('');setTicket('');setSortBy('alpha');
+  }
   const lectureMap = useMemo(() => {
     const map = new Map<string, Lecture>();
     for (const lecture of lectures) {
@@ -44,10 +51,22 @@ export function FiguresRegistry({
     return map;
   }, [lectures]);
 
-  const filtered = useMemo(
-    () => filterFigures(figures, query, category, sortBy),
-    [figures, query, category, sortBy]
-  );
+  const filtered = useMemo(()=>{
+    const entries=filterFigures(figures,query,category,sortBy==='birthYear'?'birthYear':'alpha')
+      .filter(f=>(!lecture || f.lectureIds.includes(lecture)) &&
+        (!ticket || ticketRefs('figures',f.id).includes(Number(ticket))));
+    if(sortBy==='lecture'){
+      const rank=(f:HistoricalFigure)=>{
+        const i=lectures.findIndex(l=>f.lectureIds.includes(l.id));
+        return i<0 ? Infinity : i;
+      };
+      entries.sort((a,b)=>rank(a)-rank(b));
+    }else if(sortBy==='ticket'){
+      const rank=(f:HistoricalFigure)=>ticketRefs('figures',f.id)[0]??Infinity;
+      entries.sort((a,b)=>rank(a)-rank(b));
+    }
+    return entries;
+  },[figures,query,category,sortBy,lecture,ticket,lectures]);
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-10 pb-20">
@@ -65,7 +84,7 @@ export function FiguresRegistry({
       </header>
 
       {/* Filter & Search Toolbar */}
-      <div className="mt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="mt-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div
           className="flex flex-wrap items-center gap-1 p-1 bg-[#F2EDE4] rounded-md"
           role="tablist"
@@ -80,7 +99,7 @@ export function FiguresRegistry({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setCategory(tab.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors text-left cursor-pointer ${
                   active
                     ? 'bg-[#FBF9F5] text-[#1C1917] shadow-xs'
                     : 'text-[#57534E] hover:text-[#1C1917]'
@@ -126,23 +145,42 @@ export function FiguresRegistry({
               htmlFor="figures-sort"
               className="text-xs text-[#57534E] whitespace-nowrap"
             >
-              Сортировка:
+              Порядок
             </label>
             <select
               id="figures-sort"
               value={sortBy}
               onChange={(e) =>
-                setSortBy(e.target.value as 'alpha' | 'birthYear')
+                setSortBy(e.target.value)
               }
               className="px-3 py-2 text-xs bg-white border border-[#D6CEBE] rounded-md text-[#1C1917] focus:outline-none focus:border-[#1E3A8A]"
             >
               <option value="alpha">По алфавиту</option>
               <option value="birthYear">По году рождения</option>
+              <option value="lecture">По первой лекции</option>
+              <option value="ticket">По первому билету</option>
             </select>
           </div>
         </div>
       </div>
 
+      <div className="registry-select">
+        <label>Лекция
+          <select value={lecture} onChange={e=>setLecture(e.target.value)}>
+            <option value="">Все лекции</option>
+            {lectures.map(l=><option value={l.id} key={l.id}>{l.romanNumeral}. {l.shortTitle}</option>)}
+          </select>
+        </label>
+        <label>Билет
+          <select value={ticket} onChange={e=>setTicket(e.target.value)}>
+            <option value="">Все билеты</option>
+            {tickets.map(t=><option value={t.id} key={t.id}>№ {t.id} · {t.title}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={reset}>Сбросить</button>
+      </div>
+      {sortBy==='lecture' && <p className="mt-3 text-xs">По первой лекции, где встречается имя. Персоналии без лекций идут в конце.</p>}
+      {sortBy==='ticket' && <p className="mt-3 text-xs">По первому связанному билету. Персоналии без билетов идут в конце.</p>}
       {/* Results Count */}
       <p className="mt-5 text-xs font-mono text-[#57534E] tabular-nums">
         Отображено записей: {filtered.length} из {figures.length}
@@ -159,10 +197,7 @@ export function FiguresRegistry({
           </p>
           <button
             type="button"
-            onClick={() => {
-              setQuery('');
-              setCategory('all');
-            }}
+            onClick={reset}
             className="mt-4 px-4 py-2 text-xs font-medium text-[#1E3A8A] border border-[#1E3A8A] rounded-md hover:bg-[#1E3A8A] hover:text-white transition-colors cursor-pointer"
           >
             Сбросить фильтры
@@ -173,7 +208,7 @@ export function FiguresRegistry({
           {filtered.map((figure) => (
             <div
               key={figure.id}
-              className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline"
+              data-person={figure.id} className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline"
             >
               <div className="md:col-span-4">
                 <h2 className="font-editorial text-xl font-semibold text-[#1C1917] leading-snug">
@@ -208,7 +243,7 @@ export function FiguresRegistry({
                       key={lecId}
                       type="button"
                       onClick={() => onJumpToLecture(lecId)}
-                      className="text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap cursor-pointer"
+                      className="text-xs font-medium text-[#1E3A8A] hover:underline text-left cursor-pointer"
                     >
                       Лекция {lec.number} ({lec.shortTitle})
                     </button>

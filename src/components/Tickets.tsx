@@ -1,3 +1,5 @@
+import { useVisitValue } from '../utils/visits';
+import { StudyCard } from './StudyCards';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ExternalLink, List, Printer, Search, X } from 'lucide-react';
 import tickets from '../data/tickets.json';
@@ -20,13 +22,16 @@ function readProgress(): StudyRecord {
   return {done: [], notes: {}};
 }
 
-export function Tickets({number}: {number: number}) {
+export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=>void}) {
+  const summary=ticketFromHash(location.hash)?.summary;
+  const suffix=summary ? '/summary' : '';
+
   const [study, setStudy] = useState(readProgress);
   const [unsaved, setUnsaved] = useState(false);
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('');
-  const [browsing, setBrowsing] = useState(false);
-  const [full, setFull] = useState(true);
+  const [query, setQuery] = useVisitValue("ticketSearch",'');
+  const [group, setGroup] = useVisitValue("ticketGroup",'');
+  const [browsing, setBrowsing] = useVisitValue("browsing",false);
+  const [full, setFull] = useVisitValue("full",!location.hash.endsWith("/short"));
   const list = useRef<HTMLDivElement>(null);
   const ticket = tickets[number - 1];
   const answer = answers[number - 1];
@@ -56,32 +61,6 @@ export function Tickets({number}: {number: number}) {
       setUnsaved(false);
     } catch { setUnsaved(true); }
   }
-
-  useEffect(() => {
-    let frame = 0;
-    function followLink() {
-      cancelAnimationFrame(frame);
-      const route = ticketFromHash(location.hash);
-      if (!route || route.number!==number) return;
-      setBrowsing(false);
-      const id=route.target;
-      if (!id) return;
-      setFull(true);
-      frame=requestAnimationFrame(async () => {
-        await document.fonts.ready;
-        if (ticketFromHash(location.hash)?.target!==id) return;
-        const target=document.getElementById(id);
-        target?.focus({preventScroll:true});
-        target?.scrollIntoView({block:'start',behavior:'instant'});
-      });
-    }
-    followLink();
-    window.addEventListener('hashchange',followLink);
-    return () => {
-      window.removeEventListener('hashchange',followLink);
-      cancelAnimationFrame(frame);
-    };
-  }, [number]);
 
   useEffect(() => {
     const panel = list.current;
@@ -128,13 +107,13 @@ export function Tickets({number}: {number: number}) {
             {results.length === 0 && <p className="p-3 text-sm text-stone-600">Нет вопросов по выбранным условиям.</p>}
             {results.map(t => {
               const hit=conceptAnswer(query,t.id);
-              return <a key={t.id} href={hit?.href ?? '#tickets/' + t.id} onClick={() => {
-                browse(false);
-                if (hit && location.hash===hit.href) goToPart(hit.part-1);
+              return <a key={t.id} href={summary ? '#tickets/'+t.id+suffix : hit?.href ?? '#tickets/' + t.id} onClick={() => {
+                if (number===t.id) browse(false);
+                if (!summary && hit && location.hash===hit.href) goToPart(hit.part-1);
               }}
               aria-current={t.id === number ? 'page' : undefined}>
               <span className="font-mono">{String(t.id).padStart(2,'0')}</span>
-              <span>{t.title}{hit && <small className="block mt-1 text-[#1E3A8A]">Пункт {hit.part} · {hit.title}</small>}</span>
+              <span>{t.title}{!summary && hit && <small className="block mt-1 text-[#1E3A8A]">Пункт {hit.part} · {hit.title}</small>}</span>
               {study.done.includes(t.id) && <Check size={16} aria-label="Повторено"/>}
             </a>;
             })}
@@ -153,6 +132,12 @@ export function Tickets({number}: {number: number}) {
           </div>
           <h2>{ticket.question}</h2>
           <p className="exam-caption">Формулировка из методички · II курс</p>
+          <div className="exam-mode" role="group" aria-label="Режим ответа">
+            <button type="button" aria-pressed={!summary && full} onClick={()=>{if(summary) location.hash='tickets/'+number; else setFull(true);}}>Развёрнутый ответ</button>
+            <button type="button" aria-pressed={!summary && !full} onClick={()=>{if(summary) location.hash='tickets/'+number+'/short'; else setFull(false);}}>Кратко</button>
+            <button type="button" aria-pressed={!!summary} onClick={()=>{if(!summary)location.hash='tickets/'+number+'/summary';}}>Сводка</button>
+          </div>
+          {summary ? <StudyCard number={number} onPerson={onPerson}/> : <>
           <div className="exam-plan" id="answer-plan" tabIndex={-1}>
             <h3>План ответа</h3>
             <ol>{ticket.plan.map((item,i) => <li key={item}>
@@ -170,15 +155,11 @@ export function Tickets({number}: {number: number}) {
             <details>
               <summary>Персоналии · {detail.figures.length}</summary>
               {detail.figures.map(f => <div key={f.id}>
-                <strong>{f.fullName}</strong> · {f.yearsLabel}
+                <button type="button" className="text-blue-900 text-left hover:underline" aria-haspopup="dialog" onClick={()=>onPerson(f.id)}>{f.fullName}</button> · {f.yearsLabel}
                 <p>{f.role}</p>
                 <p>{f.contextInLectures}</p>
               </div>)}
             </details>
-          </div>
-          <div className="exam-mode" role="group" aria-label="Объём ответа">
-            <button type="button" aria-pressed={full} onClick={() => setFull(true)}>Развёрнутый ответ</button>
-            <button type="button" aria-pressed={!full} onClick={() => setFull(false)}>Кратко</button>
           </div>
           {full ? <section className="exam-answer" aria-label="Развёрнутый ответ">
             {parts.map(({title,paragraphs},i) => <section key={title}>
@@ -228,6 +209,7 @@ export function Tickets({number}: {number: number}) {
               {ticket.link[0]} <ExternalLink size={14} />
             </a>}
           </section>
+          </>}
           <details className="exam-note print:hidden" open={Boolean(note)}>
             <summary><ChevronDown size={16}/> Мои заметки</summary>
             <textarea rows={4} aria-label="Заметка к вопросу" value={note} placeholder="Эпизод, цитата или вопрос для повторения…"
@@ -237,10 +219,10 @@ export function Tickets({number}: {number: number}) {
           {unsaved && <p role="alert">Браузер не сохранил изменения. Скопируйте заметку перед выходом.</p>}
           {note && <p className="hidden print:block whitespace-pre-wrap">{note}</p>}
           <div className="exam-nav print:hidden">
-            {before && <a href={'#tickets/' + before.id}><ArrowLeft size={16}/> Вопрос {before.id}</a>}
-            {after && <a className="ml-auto" href={'#tickets/' + after.id}>Вопрос {after.id} <ArrowRight size={16}/></a>}
+            {before && <a href={'#tickets/' + before.id+suffix}><ArrowLeft size={16}/> Вопрос {before.id}</a>}
+            {after && <a className="ml-auto" href={'#tickets/' + after.id+suffix}>Вопрос {after.id} <ArrowRight size={16}/></a>}
           </div>
-          <p className="exam-caption">В методичке дан перечень вопросов без распределения по парам. Планы и разборы подготовлены для повторения. В списке чтения приведены избранные работы. Страницы указаны по печатной нумерации соответствующих изданий.</p>
+          {!summary && <p className="exam-caption">В методичке дан перечень вопросов без распределения по парам. Планы и разборы подготовлены для повторения. В списке чтения приведены избранные работы. Страницы указаны по печатной нумерации соответствующих изданий.</p>}
         </article>
       </div>
     </div>

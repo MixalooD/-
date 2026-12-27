@@ -109,3 +109,51 @@
  .exam-plan,.exam-practice,.exam-book,.exam-reading li{break-inside:avoid}
  .exam-jump svg{display:none}
 }
+
+.registry-select{display:grid;grid-template-columns:1fr 1fr auto;gap:16px;align-items:end;margin-top:16px}
+.registry-select label{display:grid;gap:5px;font-size:.8rem;color:#57534e;min-width:0}
+.registry-select select{padding:9px;border:1px solid #d6cebe;background:white;color:#292524;border-radius:5px;font-size:.91rem;width:100%;min-width:0;text-overflow:ellipsis}
+.registry-select button{color:#1e3a8a;font-size:.88rem;padding:10px;cursor:pointer}
+.person-sheet{margin:auto;width:min(33rem,94vw);max-height:82dvh;background:#fbf9f5;color:#1c1917;border:1px solid #d6cebe;border-radius:12px;overscroll-behavior:contain;box-shadow:0 20px 80px #21181144}
+.person-sheet::backdrop{background:#19181177}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:9px 18px 6px 24px;background:#fbf9f5;position:sticky;top:0;color:#78350f;font-size:.92rem}
+.sheet-head button{display:grid;place-items:center;font-size:1.6rem;width:40px;height:40px;cursor:pointer;color:#292524}
+.sheet-body{padding:0 24px 24px}
+.sheet-body h2{font-size:1.85rem;line-height:1.13}
+.sheet-body h3{color:#78350f;margin:20px 0 7px;font-weight:600}
+.sheet-body a{display:block;padding:10px 0;color:#1e3a8a;font-size:.93rem;border-top:1px solid #e6dfd3}
+.sheet-body a:hover{text-decoration:underline}
+.sheet-body small{display:block;color:#57534e;margin-top:3px;font-size:.85rem}
+.study-sheet{line-height:1.5}
+.study-sheet dl>div{display:grid;grid-template-columns:7rem 1fr;gap:12px;padding:4px 0}
+.study-sheet dt,.study-years{color:#78350f;font-variant-numeric:tabular-nums}
+.study-sheet dt{font-size:.94rem;font-weight:600}
+.study-sheet li{margin:8px 0}
+.study-person{width:100%;display:grid;grid-template-columns:31% 1fr 16px;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid #e6dfd3;text-align:left;font-size:.94rem;color:#292524;cursor:pointer}
+.study-person:hover{background:#f2ede4}
+.study-person b,.study-person span:last-child{color:#1e3a8a}
+.study-years{display:block;font-size:.84rem}
+@media(max-width:720px){
+ .registry-select{grid-template-columns:minmax(0,1fr);gap:8px}
+ .registry-select button{justify-self:start;padding:4px 0}
+ .registry-select select{font-size:16px}
+ .study-person{grid-template-columns:1fr auto;gap:3px 8px}
+ .study-person>span:nth-child(2){grid-row:2;grid-column:1}
+ .study-person>span:last-child{grid-column:2;grid-row:1/3;align-self:center}
+ .study-years{display:inline;margin-left:6px}
+ .exam-mode{gap:12px;flex-wrap:wrap}
+ .exam-mode button{font-size:.85rem;padding:7px 0}
+ .study-sheet dl>div{grid-template-columns:5.5rem 1fr}
+}
+@media(max-width:360px){.exam-mode{gap:7px}.exam-mode button{font-size:.78rem}}
+@media print{
+ .study-sheet{font-size:11pt;line-height:1.28}
+ .study-sheet h3{margin:10pt 0 5pt;font-size:14pt}
+ .study-person{grid-template-columns:34% 1fr;gap:8pt;break-inside:avoid;padding:4pt 0;font-size:10.5pt}
+ .study-person>span:nth-child(2){grid-column:2;grid-row:1}
+ .study-person>span:first-child b{display:none}
+ .study-person small{font-size:10.5pt}
+ .study-years{margin:0;font-size:9pt}
+ .study-sheet dl>div{padding:2pt 0}
+ .person-sheet{display:none}
+}

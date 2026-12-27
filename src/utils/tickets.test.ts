@@ -1,4 +1,5 @@
 import test from 'node:test';
+import briefs from '../data/briefs.json';
 import assert from 'node:assert/strict';
 import { context, courseEvents, courseFigures, ticketRefs } from './examContext';
 import tickets from '../data/tickets.json';
@@ -90,6 +91,20 @@ test('diglossia is explained in the actual answer and searchable in both modes',
   assert.match(tickets[0].check,/диглоссия/);
   assert.deepEqual(searchTickets('диглоссия','',[]).map(t=>t.id),[1]);
   assert.equal(ticketFromHash('#tickets/1/part/8')?.target,undefined);
+});
+
+test('48 summaries have dated cues and a reason for each linked name',()=>{
+  assert.equal(briefs.length,tickets.length);
+  briefs.forEach((brief,i)=>{
+    assert.equal(brief.id,i+1);
+    assert.deepEqual(Object.keys(brief.people),context[i].figures.map(p=>p.id));
+    assert.ok(Object.values(brief.people).every(s=>s && s.length>9));
+    assert.ok(brief.dates.length>=2 && brief.terms.length>=3);
+    for (const pair of [...brief.dates,...brief.terms]) assert.ok(pair.length===2 && pair.every(Boolean));
+    assert.equal(ticketFromHash('#tickets/'+brief.id+'/summary')?.summary,true);
+  });
+  assert.match(briefs[0].dates.flat().join(' '),/1811–1816/);
+  assert.match(briefs[0].terms.flat().join(' '),/Диглоссия/);
 });
 
 test('routing uses only referenced sections, including lecture XIII', () => {

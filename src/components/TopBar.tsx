@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Menu, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, Menu, RefreshCw, X } from 'lucide-react';
 import type { AppSection } from '../types/compendium';
 
 interface TopBarProps {
   activeSection: AppSection;
+  canBack:boolean;
   onNavigate: (section: AppSection) => void;
   onQuickExport: () => void;
   onOpenUpdateCenter: () => void;
@@ -20,6 +21,7 @@ const NAV_ITEMS: Array<{ id: AppSection; label: string }> = [
 
 export function TopBar({
   activeSection,
+  canBack,
   onNavigate,
   onQuickExport,
   onOpenUpdateCenter,
@@ -34,16 +36,21 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-40 bg-[#FBF9F5] border-b border-[#E6DFD3] print:hidden">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-15 flex items-center justify-between gap-2 xl:gap-8">
-        {/* Zone 1: Single-element editorial wordmark */}
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-15 flex items-center justify-between gap-1 xl:gap-6">
+        <div className="flex items-center gap-1 sm:gap-2">
+        {canBack && <button type="button" aria-label="Назад" title="Назад" onClick={()=>{setMobileMenuOpen(false);history.back();}}
+          className="grid place-items-center w-9 h-10 shrink-0 text-[#1E3A8A] hover:bg-[#F2EDE4] rounded-md cursor-pointer">
+          <ArrowLeft size={20}/>
+        </button>}
         <button
           type="button"
           onClick={() => handleSelect('lectures')}
-          className="font-editorial text-2xl font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A] cursor-pointer"
+          className="font-editorial text-[1.15rem] min-[380px]:text-xl sm:text-2xl font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A] cursor-pointer"
         >
           Словесность XIX
         </button>
 
+        </div>
         {/* Main navigation */}
         <nav
           aria-label="Основная навигация"
@@ -84,7 +91,7 @@ export function TopBar({
             }`}
           >
             <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">
+            <span className="hidden sm:inline lg:hidden xl:inline">
               {hasAppUpdate ? 'Обновить' : 'Обновления'}
             </span>
             {hasAppUpdate && (

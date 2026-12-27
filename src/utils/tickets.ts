@@ -1,3 +1,4 @@
+import briefs from '../data/briefs.json';
 import { context } from './examContext';
 import tickets from '../data/tickets.json';
 import chapters from '../data/analysisChapters.json';
@@ -16,12 +17,13 @@ export const topics = [
 ] as const;
 
 export function ticketFromHash(hash: string) {
-  const match = /^#tickets(?:\/(\d{1,2})(?:\/(?:(\d+\.\d+)|part\/([1-9])|(sources)))?)?$/.exec(hash);
+  const match = /^#tickets(?:\/(\d{1,2})(?:\/(?:(\d+\.\d+)|part\/([1-9])|(sources)|(summary)|short))?)?$/.exec(hash);
   if (!match) return null;
   const entry = tickets.find(t => t.id === Number(match[1])) ?? tickets[0];
   const part = Number(match[3]);
   return {
     number: entry.id,
+    summary:Boolean(match[5]),
     section: entry.sections.includes(match[2]) ? match[2] : undefined,
     target: match[4] ? 'answer-sources' : part && part <= entry.plan.length ? 'answer-part-' + (part - 1) : undefined,
   };
@@ -65,6 +67,7 @@ export function conceptAnswer(term: string, number?: number) {
 
 const index = tickets.map(t => normalize([
   ...guide.filter(item => item.number===t.id).flatMap(item => item.concepts),
+  ...briefs[t.id-1].terms.flat(), ...briefs[t.id-1].dates.flat(), ...Object.values(briefs[t.id-1].people),
   t.title, t.question, ...t.plan, t.summary, t.check, ...t.reading,
   ...chapters[t.id-1].paragraphs, chapters[t.id-1].extra, chapters[t.id-1].source,
   answers[t.id-1].source, ...answers[t.id-1].paragraphs,
