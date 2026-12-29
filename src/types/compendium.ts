@@ -1,4 +1,4 @@
-export type AppSection = 'lectures' | 'tickets' | 'figures' | 'chronology' | 'export';
+export type AppSection = 'lectures' | 'trainer' | 'tickets' | 'figures' | 'chronology' | 'export';
 
 export interface ContentBullet {
   text: string;

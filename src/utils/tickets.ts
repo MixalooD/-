@@ -17,7 +17,7 @@ export const topics = [
 ] as const;
 
 export function ticketFromHash(hash: string) {
-  const match = /^#tickets(?:\/(\d{1,2})(?:\/(?:(\d+\.\d+)|part\/([1-9])|(sources)|(summary)|short))?)?$/.exec(hash);
+  const match = /^#tickets(?:\/(\d{1,2})(?:\/(?:(\d+\.\d+)|part\/([1-9])|(sources)|(summary)|(study)|short))?)?$/.exec(hash);
   if (!match) return null;
   const entry = tickets.find(t => t.id === Number(match[1])) ?? tickets[0];
   const part = Number(match[3]);
@@ -25,7 +25,7 @@ export function ticketFromHash(hash: string) {
     number: entry.id,
     summary:Boolean(match[5]),
     section: entry.sections.includes(match[2]) ? match[2] : undefined,
-    target: match[4] ? 'answer-sources' : part && part <= entry.plan.length ? 'answer-part-' + (part - 1) : undefined,
+    target: match[6] && entry.studies.length ? 'answer-study' : match[4] ? 'answer-sources' : part && part <= entry.plan.length ? 'answer-part-' + (part - 1) : undefined,
   };
 }
 

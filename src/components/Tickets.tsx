@@ -131,7 +131,10 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
             </div>
           </div>
           <h2>{ticket.question}</h2>
-          <p className="exam-caption">Формулировка из методички · II курс</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <p className="exam-caption">Формулировка из методички · II курс</p>
+            <a className="text-sm text-[#1E3A8A] hover:underline print:hidden" href={'#trainer/'+number}>Тренажёр по билету →</a>
+          </div>
           <div className="exam-mode" role="group" aria-label="Режим ответа">
             <button type="button" aria-pressed={!summary && full} onClick={()=>{if(summary) location.hash='tickets/'+number; else setFull(true);}}>Развёрнутый ответ</button>
             <button type="button" aria-pressed={!summary && !full} onClick={()=>{if(summary) location.hash='tickets/'+number+'/short'; else setFull(false);}}>Кратко</button>
@@ -172,7 +175,7 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
               plan?.scrollIntoView({block:'start'});
             }}>↑ К плану ответа</button>
           </section> : <p className="exam-body">{ticket.summary}</p>}
-          {full && ticket.studies.map(study => <section className="exam-study" key={study.source}>
+          {full && ticket.studies.map((study,index) => <section id={index===0?'answer-study':undefined} tabIndex={-1} className="exam-study scroll-mt-24" key={study.source}>
             <h3>{study.heading}</h3>
             {study.paragraphs.map(p => <p className="exam-body" key={p}>{p}</p>)}
             <p className="exam-caption">По материалам издания · {study.source}</p>

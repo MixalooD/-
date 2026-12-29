@@ -9,6 +9,7 @@ import type {
   MarginNote,
 } from './types/compendium';
 import { TopBar } from './components/TopBar';
+import { Trainer } from './components/Trainer';
 import { Tickets } from './components/Tickets';
 import { ticketFromHash, ticketSection } from './utils/tickets';
 import { LectureReader } from './components/LectureReader';
@@ -71,7 +72,7 @@ export default function App() {
       else if (!page || page==='lectures') setActiveLectureId(LECTURES[0].id);
       if (route) setTicketId(route.number);
       setReturnTo(target ? '#tickets/'+route?.number : '');
-      setActiveSection(lecture ? 'lectures' : route ? 'tickets' : page==='figures'||page==='chronology'||page==='export' ? page : 'lectures');
+      setActiveSection(lecture ? 'lectures' : route ? 'tickets' : /^trainer(?:\/(?:run|[1-9]\d?))?$/.test(page) ? 'trainer' : page==='figures'||page==='chronology'||page==='export' ? page : 'lectures');
       setEntry(e ? next : {...next,restore:false});
       setPerson('');
     }
@@ -210,6 +211,7 @@ export default function App() {
 
       {person && <PersonCard id={person} onClose={()=>setPerson('')}/>}
       <main key={entry.visit.key} className="flex-1">
+        {activeSection === 'trainer' && <Trainer route={entry.visit.hash} onPerson={setPerson}/>}
         {activeSection === 'tickets' && <Tickets number={ticketId} onPerson={setPerson} />}
         {activeSection === 'lectures' && returnTo && (
           <a href={returnTo} onClick={e=>{ if(entry.visit.depth && history.state?.slovesnostVisit?.previous?.match(/^#tickets\/\d+(?:\/part\/\d+)?$/)) { e.preventDefault();history.back(); } }} className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 rounded-md bg-[#1E3A8A] text-white shadow-md px-4 py-3 text-sm whitespace-nowrap print:hidden">← К вопросу № {ticketId}</a>

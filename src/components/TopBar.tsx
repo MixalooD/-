@@ -14,6 +14,7 @@ interface TopBarProps {
 const NAV_ITEMS: Array<{ id: AppSection; label: string }> = [
   { id: 'lectures', label: 'Лекции' },
   { id: 'tickets', label: 'Билеты' },
+  { id: 'trainer', label: 'Тренажёр' },
   { id: 'figures', label: 'Персоналии' },
   { id: 'chronology', label: 'Хронология' },
   { id: 'export', label: 'Экспорт' },
@@ -54,7 +55,7 @@ export function TopBar({
         {/* Main navigation */}
         <nav
           aria-label="Основная навигация"
-          className="hidden lg:flex items-center gap-4 xl:gap-7"
+          className="hidden lg:flex items-center gap-3 xl:gap-6"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id;
