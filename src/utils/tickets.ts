@@ -1,3 +1,4 @@
+import histories from '../data/history.json';
 import briefs from '../data/briefs.json';
 import { context } from './examContext';
 import tickets from '../data/tickets.json';
@@ -17,7 +18,7 @@ export const topics = [
 ] as const;
 
 export function ticketFromHash(hash: string) {
-  const match = /^#tickets(?:\/(\d{1,2})(?:\/(?:(\d+\.\d+)|part\/([1-9])|(sources)|(summary)|(study)|short))?)?$/.exec(hash);
+  const match = /^#tickets(?:\/(\d{1,2})(?:\/(?:(\d+\.\d+)|part\/([1-9])|(sources)|(summary)|(study)|(history)|short))?)?$/.exec(hash);
   if (!match) return null;
   const entry = tickets.find(t => t.id === Number(match[1])) ?? tickets[0];
   const part = Number(match[3]);
@@ -25,7 +26,7 @@ export function ticketFromHash(hash: string) {
     number: entry.id,
     summary:Boolean(match[5]),
     section: entry.sections.includes(match[2]) ? match[2] : undefined,
-    target: match[6] && entry.studies.length ? 'answer-study' : match[4] ? 'answer-sources' : part && part <= entry.plan.length ? 'answer-part-' + (part - 1) : undefined,
+    target: match[7] ? 'answer-history' : match[6] && entry.studies.length ? 'answer-study' : match[4] ? 'answer-sources' : part && part <= entry.plan.length ? 'answer-part-' + (part - 1) : undefined,
   };
 }
 
@@ -77,6 +78,8 @@ const subjectHeadings:Record<number,string>={
 const index = tickets.map(t => normalize([
   elegyTickets.includes(t.id)?'Сравнить по тезисам. Виды, типы и разновидности элегии.':'',
   subjectHeadings[t.id],
+  histories[t.id-1].period, histories[t.id-1].title,
+  ...histories[t.id-1].paragraphs, histories[t.id-1].source,
   ...guide.filter(item => item.number===t.id).flatMap(item => item.concepts),
   ...briefs[t.id-1].terms.flat(), ...briefs[t.id-1].dates.flat(), ...Object.values(briefs[t.id-1].people),
   t.title, t.question, ...t.plan, t.summary, t.check, ...t.reading,

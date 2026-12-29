@@ -169,3 +169,20 @@
 .elegy-guide a{display:block;color:#1e3a8a;font-size:.85rem;font-weight:500;margin-top:5px}
 .elegy-guide a:hover{text-decoration:underline}
 @media(max-width:760px){.elegy-guide dl>div{grid-template-columns:1fr;gap:6px}.elegy-guide dt{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 10px}.elegy-guide a{margin-top:0}}
+
+.exam-history{border-block:1px solid var(--rule);padding:1.1rem 0;margin:1.25rem 0;scroll-margin-top:6rem}
+.exam-history:focus{outline:none;border-top-color:var(--blue)}
+.exam-history:focus-visible #history-title{outline:2px solid var(--blue);outline-offset:5px}
+.exam-history + .exam-plan{margin-top:0;padding-top:0;border-top:0}
+.exam-history header,.exam-history footer{display:flex;align-items:baseline;gap:.5rem 1rem;flex-wrap:wrap;justify-content:space-between}
+.exam-history header h3{margin:0;color:var(--blue)}
+.exam-history h4{font-size:1.12rem;line-height:1.3;margin:.85rem 0 .5rem;font-weight:600}
+.exam-history .exam-body{margin:.45rem 0 .75rem}
+.exam-history footer{color:var(--muted);font-size:.83rem;line-height:1.5}
+.exam-history footer div{flex:1 1 17rem}
+.exam-history a,.exam-history-link{color:var(--blue);text-underline-offset:3px}
+.exam-history a{display:inline-flex;gap:.25rem;align-items:center}
+.exam-history-link{display:block;font-size:.93rem;padding:.75rem 0}
+.exam-history a:hover,.exam-history-link:hover{text-decoration:underline}
+.exam-history footer .exam-top{margin:0;padding:.45rem 0}
+@media print{.exam-history{break-inside:avoid;margin:8pt 0;padding:8pt 0}.exam-history a{display:none}}

@@ -1,3 +1,4 @@
+import histories from '../data/history.json';
 import { useVisitValue } from '../utils/visits';
 import { ElegyGuide } from './ElegyGuide';
 import { StudyCard } from './StudyCards';
@@ -38,6 +39,7 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
   const answer = answers[number - 1];
   const chapter = chapters[number - 1];
   const parts = answerParts(number);
+  const historyNote = histories[number - 1];
   function goToPart(index: number) {
     setFull(true);
     requestAnimationFrame(() => {
@@ -141,6 +143,24 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
             <button type="button" aria-pressed={!summary && !full} onClick={()=>{if(summary) location.hash='tickets/'+number+'/short'; else setFull(false);}}>Кратко</button>
             <button type="button" aria-pressed={!!summary} onClick={()=>{if(!summary)location.hash='tickets/'+number+'/summary';}}>Сводка</button>
           </div>
+          {!summary && full ? <section id="answer-history" tabIndex={-1} aria-labelledby="history-title" className="exam-history">
+            <header>
+              <h3 id="history-title">Исторический контекст</h3>
+              <span className="exam-kicker">{historyNote.period}</span>
+            </header>
+            <h4>{historyNote.title}</h4>
+            {historyNote.paragraphs.map(p => <p key={p} className="exam-body">{p}</p>)}
+            <footer>
+              <div>{historyNote.source} {historyNote.url && <a href={historyNote.url} target="_blank" rel="noreferrer">Источник <ExternalLink size={12}/></a>}</div>
+              <button type="button" className="exam-top print:hidden" onClick={()=>{
+                const plan=document.getElementById('answer-plan');
+                plan?.focus({preventScroll:true});
+                plan?.scrollIntoView({block:'start'});
+              }}>К плану ↓</button>
+            </footer>
+          </section> : <a className="exam-history-link print:hidden" href={'#tickets/'+number+'/history'}
+            onClick={()=>{if(location.hash.endsWith('/history')) setFull(true);}}>
+            Исторический контекст · {historyNote.period} →</a>}
           <ElegyGuide number={number}/>
           {summary ? <StudyCard number={number} onPerson={onPerson}/> : <>
           <div className="exam-plan" id="answer-plan" tabIndex={-1}>

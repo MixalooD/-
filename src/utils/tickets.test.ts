@@ -1,3 +1,4 @@
+import histories from '../data/history.json';
 import test from 'node:test';
 import briefs from '../data/briefs.json';
 import assert from 'node:assert/strict';
@@ -148,4 +149,17 @@ test('Seminar comparisons and scene titles are searchable in their dictionary fo
   assert.match(answerParts(4)[0].paragraphs.join(' '),/Монументальная историческая элегия/);
   assert.match(answerParts(11)[0].paragraphs.join(' '),/Семенко.*Бочаров/);
   assert.match(answerParts(14)[2].paragraphs.join(' '),/Вацуро/);
+});
+
+test('all 48 historical introductions are distinct, searchable and directly addressable', () => {
+  assert.deepEqual(histories.map(h=>h.id), tickets.map(t=>t.id));
+  assert.equal(new Set(histories.flatMap(h=>h.paragraphs)).size,2*tickets.length);
+  for(const h of histories) {
+    assert.ok(h.period && h.title && h.source && h.paragraphs.length===2);
+    if(h.url) assert.match(h.url,/^https:\/\//);
+    assert.equal(ticketFromHash('#tickets/'+h.id+'/history')?.target,'answer-history');
+    assert.ok(searchTickets(h.title,'',[]).some(t=>t.id===h.id));
+  }
+  assert.ok(searchTickets('Лористона','',[]).some(t=>t.id===8));
+  assert.doesNotMatch(JSON.stringify(histories), /drive\.google|docs\.google|file:\/\//);
 });
