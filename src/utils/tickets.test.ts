@@ -141,3 +141,11 @@ test('search covers numbers, ё, scholarly sources and progress', () => {
   assert.deepEqual(searchTickets('','done',[2,6]).map(t=>t.id),[2,6]);
   assert.equal(searchTickets('','pending',[2,6]).length,46);
 });
+
+test('Seminar comparisons and scene titles are searchable in their dictionary form',()=>{
+  assert.deepEqual(searchTickets('разновидности элегии','',[]).map(t=>t.id),[2,4,7,11,14]);
+  assert.ok(searchTickets('Ограда монастырская','',[]).some(t=>t.id===16));
+  assert.match(answerParts(4)[0].paragraphs.join(' '),/Монументальная историческая элегия/);
+  assert.match(answerParts(11)[0].paragraphs.join(' '),/Семенко.*Бочаров/);
+  assert.match(answerParts(14)[2].paragraphs.join(' '),/Вацуро/);
+});

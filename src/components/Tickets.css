@@ -157,3 +157,15 @@
  .study-sheet dl>div{padding:2pt 0}
  .person-sheet{display:none}
 }
+
+.elegy-guide{margin:18px 0;border:1px solid #d6cebe;border-radius:7px;background:#f6f2ea;color:#292524}
+.elegy-guide summary{color:#1e3a8a;cursor:pointer;font-size:.95rem;font-weight:600;padding:13px 16px}
+.elegy-guide[open]{padding-bottom:15px}
+.elegy-guide>p,.elegy-guide>section{padding:0 16px;font-size:.94rem;line-height:1.55}
+.elegy-guide>section h3{font-size:1.38rem;line-height:1.2;margin:19px 0 4px}
+.elegy-guide section p{font-size:.85rem;color:#675748;margin:0 0 8px}
+.elegy-guide dl>div{display:grid;grid-template-columns:32% 1fr;gap:14px;border-top:1px solid #ded5c6;padding:9px 0}
+.elegy-guide dt{font-weight:600;font-size:.9rem}
+.elegy-guide a{display:block;color:#1e3a8a;font-size:.85rem;font-weight:500;margin-top:5px}
+.elegy-guide a:hover{text-decoration:underline}
+@media(max-width:760px){.elegy-guide dl>div{grid-template-columns:1fr;gap:6px}.elegy-guide dt{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 10px}.elegy-guide a{margin-top:0}}

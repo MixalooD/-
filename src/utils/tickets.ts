@@ -65,7 +65,18 @@ export function conceptAnswer(term: string, number?: number) {
   return key ? guide.find(item=>(!number || item.number===number) && item.concepts.some(c=>normalize(c)===key)) : undefined;
 }
 
+export const elegyTickets = [2,4,7,11,14];
+const subjectHeadings:Record<number,string>={
+  2:'Сентиментальная элегия. Медитативная элегия. Романтическая элегия.',
+  4:'Монументальная историческая элегия. Интимная элегия разочарования. Мой гений. Воспоминания 1807 года.',
+  7:'Элегия и послание. Интроцентричность. Экстрацентричность. Три типа переживания.',
+  11:'Описательно-медитативная элегия. Признание. Семенко и Бочаров.',
+  14:'Погасло дневное светило. Простишь ли мне ревнивые мечты. К морю. Ненастный день потух.',
+  16:'Девичье поле. Ограда монастырская. Уборная Марины. История издания. Декабристы.',
+};
 const index = tickets.map(t => normalize([
+  elegyTickets.includes(t.id)?'Сравнить по тезисам. Виды, типы и разновидности элегии.':'',
+  subjectHeadings[t.id],
   ...guide.filter(item => item.number===t.id).flatMap(item => item.concepts),
   ...briefs[t.id-1].terms.flat(), ...briefs[t.id-1].dates.flat(), ...Object.values(briefs[t.id-1].people),
   t.title, t.question, ...t.plan, t.summary, t.check, ...t.reading,

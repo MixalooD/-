@@ -1,4 +1,5 @@
 import { useVisitValue } from '../utils/visits';
+import { ElegyGuide } from './ElegyGuide';
 import { StudyCard } from './StudyCards';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ExternalLink, List, Printer, Search, X } from 'lucide-react';
@@ -140,6 +141,7 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
             <button type="button" aria-pressed={!summary && !full} onClick={()=>{if(summary) location.hash='tickets/'+number+'/short'; else setFull(false);}}>Кратко</button>
             <button type="button" aria-pressed={!!summary} onClick={()=>{if(!summary)location.hash='tickets/'+number+'/summary';}}>Сводка</button>
           </div>
+          <ElegyGuide number={number}/>
           {summary ? <StudyCard number={number} onPerson={onPerson}/> : <>
           <div className="exam-plan" id="answer-plan" tabIndex={-1}>
             <h3>План ответа</h3>

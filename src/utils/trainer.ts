@@ -44,7 +44,9 @@ function makeTasks(): Task[] {
       // Use only dates already present in the course, of the same precision.
       const pool=years.filter(x=>/^\d/.test(x) && x.includes('–')===answer.includes('–'))
         .sort((a,b)=>Math.abs(parseInt(a)-parseInt(answer))-Math.abs(parseInt(b)-parseInt(answer)));
-      out.push({id:'date-'+n+'-'+j,n,kind:'date',prompt,answer,pool:pool.slice(0,9),
+      // Keep the older 1831 question and its progress when adding December 1830.
+      const slot=n===16 ? (answer==='1831'?1:answer==='1830'?2:j) : j;
+      out.push({id:'date-'+n+'-'+slot,n,kind:'date',prompt,answer,pool:pool.slice(0,9),
         explanation:event ? event.title+'. '+event.description : b.dates.filter(x=>x[0]!==answer).map(x=>x.join(' — ')).join(' · ')});
     }
     for (const f of detail.figures) {
@@ -193,6 +195,16 @@ export function readProgress():Progress {
         (q.kind==='oral'||q.kind==='terms'||!v.choices.length||v.choices.includes(q.answer))&&
         (i>=r.index||typeof v.correct==='boolean')&&(!v.picked||Array.isArray(v.picked)&&v.picked.every(x=>typeof x==='string'));
     });
+    if(valid){
+      for (const row of r.items) {
+        const q=tasks.get(row.id)!;
+        if(q.kind!=='terms'||q.pool.every(v=>row.choices.includes(v)))continue;
+        // A revised set of terms must not leave an unfinished exercise unsolvable.
+        if(row.correct!==undefined)continue;
+        delete row.picked;
+        row.choices=options(q);
+      }
+    }
     return {config,stats,round:valid?r:undefined};
   } catch {return base}
 }

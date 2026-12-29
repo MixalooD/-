@@ -179,6 +179,7 @@ function Exercise({p,item,save,onPerson}:{p:Progress;item:Item;save:Save;onPerso
   const typed=q.kind==='date'&&(p.config.write||!item.choices.length);
   const choices=q.kind!=='terms'&&q.kind!=='oral'&&!typed;
   const picks=item.picked??[];
+  const previousTerms=q.kind==='terms'&&assessed&&q.pool.some(x=>!item.choices.includes(x));
   const [message,setMessage]=useState('');
   const feedback=useRef<HTMLDivElement>(null);
   const previous=useRef(assessed);
@@ -246,7 +247,8 @@ function Exercise({p,item,save,onPerson}:{p:Progress;item:Item;save:Save;onPerso
       {typed&&<input className="pr-date" aria-label="Дата" autoComplete="off" maxLength={30}
         inputMode={/^\d{4}$/.test(q.answer)?'numeric':'text'} placeholder={q.answer.includes('–')?'Год начала – год окончания':/^\d/.test(q.answer)?'Год':'Месяц и год'}
         value={picks[0]??''} disabled={assessed} onChange={e=>update([e.target.value])}/>}
-      {q.kind==='terms'&&<div className="pr-match">
+      {previousTerms&&<p>Формулировки понятий обновлены. Результат прежней попытки сохранён.</p>}
+      {q.kind==='terms'&&!previousTerms&&<div className="pr-match">
         {briefs[q.n-1].terms.map(([word,meaning],i)=>{
           const right=picks[i]===word;
           return <div key={word} className={assessed?(right?'is-right':'is-wrong'):''}>
@@ -277,7 +279,7 @@ function Exercise({p,item,save,onPerson}:{p:Progress;item:Item;save:Save;onPerso
       <div className={'pr-verdict '+(item.correct?'is-right':'is-wrong')} role="status">
         {item.correct?<Check size={19}/>:<RotateCcw size={17}/>}
         {item.correct?(isOral?'Ответ освоен':'Верно'):'К повторению'}
-        {q.kind==='terms'&&' · '+q.pool.filter((v,j)=>v===picks[j]).length+' из 3'}
+        {q.kind==='terms'&&!previousTerms&&' · '+q.pool.filter((v,j)=>v===picks[j]).length+' из 3'}
       </div>
       {q.answer&&<h2>{q.answer}</h2>}
       {q.kind==='date'&&<div className="pr-context">Хронология по теме</div>}
