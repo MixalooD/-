@@ -8,7 +8,8 @@ import tickets from '../data/tickets.json';
 import chapters from '../data/analysisChapters.json';
 import answers from '../data/answers.json';
 import { context } from '../utils/examContext';
-import { answerParts, conceptAnswer, searchTickets, ticketFromHash, ticketSection, topics } from '../utils/tickets';
+import { ExamScope, SessionMark } from './ExamScope';
+import { answerParts, conceptAnswer, isSessionTicket, sessionIds, ticketHref, trainerHref, searchTickets, ticketFromHash, ticketSection, topics } from '../utils/tickets';
 import './Tickets.css';
 
 type StudyRecord = { done: number[]; notes: Record<string, string> };
@@ -25,14 +26,19 @@ function readProgress(): StudyRecord {
 }
 
 export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=>void}) {
-  const summary=ticketFromHash(location.hash)?.summary;
+  const route=ticketFromHash(location.hash);
+  const session=!!route?.session;
+  const summary=route?.summary;
+  const root=ticketHref(number,session);
+  const total=session ? sessionIds.length : tickets.length;
   const suffix=summary ? '/summary' : '';
 
   const [study, setStudy] = useState(readProgress);
+  const doneCount=session ? study.done.filter(isSessionTicket).length : study.done.length;
   const [unsaved, setUnsaved] = useState(false);
   const [query, setQuery] = useVisitValue("ticketSearch",'');
   const [group, setGroup] = useVisitValue("ticketGroup",'');
-  const [browsing, setBrowsing] = useVisitValue("browsing",false);
+  const [browsing, setBrowsing] = useVisitValue("browsing",location.hash==='#tickets/session' && window.matchMedia('(max-width:900px)').matches);
   const [full, setFull] = useVisitValue("full",!location.hash.endsWith("/short"));
   const list = useRef<HTMLDivElement>(null);
   const ticket = tickets[number - 1];
@@ -50,7 +56,7 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
   }
   const detail = context[number - 1];
   const topic = topics.find(([a,b]) => a <= number && number <= b);
-  const results = searchTickets(query, group, study.done);
+  const results = searchTickets(query, group, study.done, session);
   const completed = study.done.includes(number);
   const note = study.notes[number] || '';
   const position = results.indexOf(ticket);
@@ -83,13 +89,15 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
       <div className="exam-head print:hidden">
         <h1>Билеты</h1>
         <div className="exam-meter">
-          <span>Повторено {study.done.length} из {tickets.length}</span>
-          <progress max={tickets.length} value={study.done.length} aria-label="Повторено вопросов" />
+          <span>Повторено {doneCount} из {total}</span>
+          <progress max={total} value={doneCount} aria-label="Повторено вопросов" />
         </div>
         <button className="exam-list-toggle" onClick={() => browse(!browsing)} aria-expanded={browsing}>
           {browsing ? <X size={16}/> : <List size={16}/>} {browsing ? 'Закрыть' : 'К списку'}
         </button>
       </div>
+      <ExamScope session={session} changeTo={session || isSessionTicket(number)
+        ? ticketHref(number,!session)+suffix : '#tickets/session'}/>
       <div className="exam-layout">
         <aside className="exam-index print:hidden" aria-label="Указатель вопросов">
           <label className="exam-search">
@@ -101,22 +109,25 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
             <option value="">Все вопросы</option>
             <option value="pending">Осталось повторить</option>
             <option value="done">Повторённые</option>
-            {topics.map(([a,b,title]) => <option key={a} value={a}>{a}–{b} · {title}</option>)}
+            {topics.filter(([a,b])=>!session || sessionIds.some(n=>n>=a && n<=b))
+              .map(([a,b,title]) => <option key={a} value={a}>{session ? title : a+'–'+b+' · '+title}</option>)}
           </select>
-          <div className="exam-count"><span aria-live="polite">{results.length} из {tickets.length}</span>
+          <div className="exam-count"><span aria-live="polite">{results.length} из {total}</span>
             {(group || query) && <button onClick={() => {setQuery(''); setGroup('');}}>Сбросить</button>}
           </div>
           <div className="exam-items" ref={list}>
             {results.length === 0 && <p className="p-3 text-sm text-stone-600">Нет вопросов по выбранным условиям.</p>}
             {results.map(t => {
               const hit=conceptAnswer(query,t.id);
-              return <a key={t.id} href={summary ? '#tickets/'+t.id+suffix : hit?.href ?? '#tickets/' + t.id} onClick={() => {
-                if (number===t.id) browse(false);
-                if (!summary && hit && location.hash===hit.href) goToPart(hit.part-1);
+              const page=ticketHref(t.id,session);
+              const href=summary ? page+suffix : hit?.href.replace(ticketHref(t.id),page) ?? page;
+              return <a key={t.id} href={href} onClick={() => {
+                if (location.hash===href) browse(false);
+                if (!summary && hit && location.hash===href) goToPart(hit.part-1);
               }}
               aria-current={t.id === number ? 'page' : undefined}>
               <span className="font-mono">{String(t.id).padStart(2,'0')}</span>
-              <span>{t.title}{!summary && hit && <small className="block mt-1 text-[#1E3A8A]">Пункт {hit.part} · {hit.title}</small>}</span>
+              <span>{t.title}{!session && isSessionTicket(t.id) && <SessionMark/>}{!summary && hit && <small className="block mt-1 text-[#1E3A8A]">Пункт {hit.part} · {hit.title}</small>}</span>
               {study.done.includes(t.id) && <Check size={16} aria-label="Повторено"/>}
             </a>;
             })}
@@ -124,7 +135,7 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
         </aside>
         <article className="exam-paper" key={number}>
           <div className="exam-tools">
-            <span className="exam-kicker">Вопрос № {number} · {topic?.[2]}</span>
+            <span className="exam-kicker">Вопрос № {number} · {topic?.[2]}{isSessionTicket(number) && <SessionMark/>}</span>
             <div className="flex gap-2 print:hidden">
               <button aria-pressed={completed} onClick={() => save({...study,done: completed
                 ? study.done.filter(x => x !== number) : [...study.done,number]})}>
@@ -136,12 +147,12 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
           <h2>{ticket.question}</h2>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <p className="exam-caption">Формулировка из методички · II курс</p>
-            <a className="text-sm text-[#1E3A8A] hover:underline print:hidden" href={'#trainer/'+number}>Тренажёр по билету →</a>
+            <a className="text-sm text-[#1E3A8A] hover:underline print:hidden" href={trainerHref(session)+'/'+number}>Тренажёр по билету →</a>
           </div>
           <div className="exam-mode" role="group" aria-label="Режим ответа">
-            <button type="button" aria-pressed={!summary && full} onClick={()=>{if(summary) location.hash='tickets/'+number; else setFull(true);}}>Развёрнутый ответ</button>
-            <button type="button" aria-pressed={!summary && !full} onClick={()=>{if(summary) location.hash='tickets/'+number+'/short'; else setFull(false);}}>Кратко</button>
-            <button type="button" aria-pressed={!!summary} onClick={()=>{if(!summary)location.hash='tickets/'+number+'/summary';}}>Сводка</button>
+            <button type="button" aria-pressed={!summary && full} onClick={()=>{if(summary) location.hash=root; else setFull(true);}}>Развёрнутый ответ</button>
+            <button type="button" aria-pressed={!summary && !full} onClick={()=>{if(summary) location.hash=root+'/short'; else setFull(false);}}>Кратко</button>
+            <button type="button" aria-pressed={!!summary} onClick={()=>{if(!summary)location.hash=root+'/summary';}}>Сводка</button>
           </div>
           {!summary && full ? <section id="answer-history" tabIndex={-1} aria-labelledby="history-title" className="exam-history">
             <header>
@@ -158,10 +169,10 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
                 plan?.scrollIntoView({block:'start'});
               }}>К плану ↓</button>
             </footer>
-          </section> : <a className="exam-history-link print:hidden" href={'#tickets/'+number+'/history'}
+          </section> : <a className="exam-history-link print:hidden" href={root+'/history'}
             onClick={()=>{if(location.hash.endsWith('/history')) setFull(true);}}>
             Исторический контекст · {historyNote.period} →</a>}
-          <ElegyGuide number={number}/>
+          <ElegyGuide number={number} session={session}/>
           {summary ? <StudyCard number={number} onPerson={onPerson}/> : <>
           <div className="exam-plan" id="answer-plan" tabIndex={-1}>
             <h3>План ответа</h3>
@@ -207,7 +218,7 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
             <h3>В лекциях</h3>
             {ticket.sections.map(num => {
               const target = ticketSection(num);
-              return target && <a key={num} className="exam-jump" href={'#tickets/' + number + '/' + num}>
+              return target && <a key={num} className="exam-jump" href={root+'/'+num}>
                 <span className="font-mono">{num}</span>{target.section.title}<ArrowRight size={15}/>
               </a>;
             })}
@@ -244,8 +255,8 @@ export function Tickets({number,onPerson}: {number: number;onPerson:(id:string)=
           {unsaved && <p role="alert">Браузер не сохранил изменения. Скопируйте заметку перед выходом.</p>}
           {note && <p className="hidden print:block whitespace-pre-wrap">{note}</p>}
           <div className="exam-nav print:hidden">
-            {before && <a href={'#tickets/' + before.id+suffix}><ArrowLeft size={16}/> Вопрос {before.id}</a>}
-            {after && <a className="ml-auto" href={'#tickets/' + after.id+suffix}>Вопрос {after.id} <ArrowRight size={16}/></a>}
+            {before && <a href={ticketHref(before.id,session)+suffix}><ArrowLeft size={16}/> Вопрос {before.id}</a>}
+            {after && <a className="ml-auto" href={ticketHref(after.id,session)+suffix}>Вопрос {after.id} <ArrowRight size={16}/></a>}
           </div>
           {!summary && <p className="exam-caption">В методичке дан перечень вопросов без распределения по парам. Планы и разборы подготовлены для повторения. В списке чтения приведены избранные работы. Страницы указаны по печатной нумерации соответствующих изданий.</p>}
         </article>

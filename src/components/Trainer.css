@@ -49,6 +49,8 @@
 .pr-n{color:var(--copper);font:400 .83rem var(--font-mono)}
 .pr-config{background:#f6f2ea;border:1px solid var(--line);padding:23px 26px;border-radius:10px;position:sticky;top:80px}
 .pr-scope{margin-top:12px;font-size:.94rem;color:var(--blue)}
+.pr-session-tools{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;margin:-6px 0 14px}
+.pr-session-tools button{min-height:32px;text-decoration:underline;text-underline-offset:3px}
 .pr-range{display:flex;gap:4px;margin:16px 0 20px}
 .pr-range button{flex:1;padding:8px 0;border-radius:5px;font-size:.94rem;border:1px solid var(--line);background:var(--paper)}
 .pr-range button[aria-pressed=true]{color:var(--blue);background:#e8eef9;border-color:var(--blue);font-weight:600}

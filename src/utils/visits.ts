@@ -22,8 +22,11 @@ export function enterVisit() {
   }
   const hash=location.hash;
   const fields: Record<string, unknown> = {};
-  if (current?.hash.startsWith('#tickets') && hash.startsWith('#tickets')) {
+  if (current?.hash.startsWith('#tickets') && hash.startsWith('#tickets') &&
+      current.hash.startsWith('#tickets/session') === hash.startsWith('#tickets/session')) {
     for (const name of ['ticketSearch','ticketGroup']) fields[name]=current.fields[name];
+  } else if (current?.hash.startsWith('#tickets') && hash.startsWith('#tickets') && current.fields.browsing) {
+    fields.browsing=true;
   }
   const visit: Visit = {
     key: Date.now()+'-'+visits.size, hash, y:0, fields,

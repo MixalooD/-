@@ -1,4 +1,4 @@
-import { elegyTickets } from '../utils/tickets';
+import { elegyTickets, isSessionTicket, ticketHref } from '../utils/tickets';
 
 const comparisons = [
   {
@@ -36,7 +36,7 @@ const comparisons = [
   },
 ] as const;
 
-export function ElegyGuide({number}:{number:number}){
+export function ElegyGuide({number,session}:{number:number;session:boolean}){
   if(!elegyTickets.includes(number))return null;
   return <details className="elegy-guide print:hidden">
     <summary>Разновидности элегии · Сравнить по тезисам</summary>
@@ -45,7 +45,7 @@ export function ElegyGuide({number}:{number:number}){
       <h3>{group.title}</h3>
       <p>{group.source}</p>
       <dl>{group.rows.map(([n,part,title,text])=><div key={title}>
-        <dt>{title}<a href={'#tickets/'+n+'/part/'+part}>Билет № {n} · п. {part} →</a></dt>
+        <dt>{title}<a href={ticketHref(n,session)+'/part/'+part}>{session&&!isSessionTicket(n)&&'Весь курс · '}Билет № {n} · п. {part} →</a></dt>
         <dd>{text}</dd>
       </div>)}</dl>
     </section>)}

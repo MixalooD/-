@@ -4,7 +4,7 @@ import answers from '../data/answers.json';
 import chapters from '../data/analysisChapters.json';
 import { works, research, extracts } from '../data/practice';
 import { context } from './examContext';
-import { answerParts, topics, ticketSection } from './tickets';
+import { answerParts, isSessionTicket, sessionIds, ticketHref, topics, ticketSection } from './tickets';
 import { lectureTickets } from '../data/lectureTickets';
 
 export const categories = {
@@ -19,7 +19,6 @@ export type Task = {
 };
 
 const unique=(values:string[])=>Array.from(new Set(values));
-const years=unique(briefs.flatMap(b=>b.dates.map(d=>d[0])));
 const cues: Record<string,string> = {
   '4-zhukovsky':'Адресат «Моих Пенатов», автор баллады «Светлана».',
   '4-vyazemsky':'Адресат «Моих Пенатов», автор «Старой записной книжки».',
@@ -33,9 +32,12 @@ const cues: Record<string,string> = {
   '48-bakunin':'Участник московских философских споров, впоследствии деятель европейского революционного движения.',
 };
 
-function makeTasks(): Task[] {
+function makeTasks(session=false): Task[] {
+  const includes=(n:number)=>!session||isSessionTicket(n);
+  const years=unique(briefs.flatMap(b=>includes(b.id)?b.dates.map(d=>d[0]):[]));
   const out:Task[]=[];
   for (const t of tickets) {
+    if (!includes(t.id)) continue;
     const n=t.id, i=n-1, b=briefs[i], detail=context[i];
     out.push({id:'terms-'+n,n,kind:'terms',prompt:'Сопоставьте понятия с пояснениями',
       pool:b.terms.map(x=>x[0]),answer:'',explanation:t.summary});
@@ -58,7 +60,7 @@ function makeTasks(): Task[] {
     out.push({id:'oral-'+n,n,kind:'oral',prompt:t.question,answer:'',pool:[],explanation:t.summary});
   }
   for (const kind of ['work','research'] as const) {
-    const rows=kind==='work'?works:research;
+    const rows=(kind==='work'?works:research).filter(([n])=>includes(n));
     rows.forEach(([n,answer,prompt,part,k])=>{
       const i=n-1, t=tickets[i];
       const passage=part==='study'?t.studies[0].paragraphs:answerParts(n)[part-1].paragraphs;
@@ -83,6 +85,7 @@ function makeTasks(): Task[] {
     });
   }
   for(const [n,section,answer,wrong,from] of extracts){
+    if (!includes(n)) continue;
     const blocks=ticketSection(section)?.section.blocks??[];
     const source=blocks.flatMap(block=>block.type==='paragraph'?[block.text]:
       block.type==='bullets'?block.items.map(i=>i.text):[])
@@ -102,8 +105,12 @@ function makeTasks(): Task[] {
 export const bank=makeTasks();
 export const tasks=new Map(bank.map(t=>[t.id,t]));
 
-export function references(q:Task) {
-  const root='#tickets/'+q.n;
+// Scope the alternatives as well as the questions, including retries.
+let examBank: Task[] | undefined;
+export const bankFor=(session:boolean)=>session ? (examBank ??= makeTasks(true)) : bank;
+
+export function references(q:Task,session=false) {
+  const root=ticketHref(q.n,session);
   const link=q.part==='study' ? '/study' : q.part ? '/part/'+q.part : '/summary';
   const lectures=lectureTickets.filter(([,n,p])=>n===q.n&&p===q.part);
   const section=q.section??lectures[0]?.[0]??(tickets[q.n-1].sections.length===1?tickets[q.n-1].sections[0]:undefined);
@@ -132,16 +139,34 @@ export type Stats=Record<string,Stat>;
 export type Item={id:string; choices:string[]; picked?:string[]; correct?:boolean; revealed?:boolean};
 export type Round={items:Item[]; index:number; review:boolean};
 export type Config={ids:number[]; types:Kind[]; size:number; write:boolean};
-export type Progress={stats:Stats; config:Config; round?:Round};
+type PracticeState={config:Config; round?:Round};
+export type Progress=PracticeState & {stats:Stats};
+export type SavedProgress=Progress & {session?:PracticeState};
 export const defaults:Config={ids:tickets.map(t=>t.id),types:kinds,size:10,write:false};
+
+export const sessionDefaults:Config={...defaults,ids:[...sessionIds],size:sessionIds.length};
+export const seriesSizes=(session:boolean)=>[5,10,session ? sessionIds.length : 20,50,999];
+
+// A task keeps its score across modes, while each mode owns its unfinished round.
+export function progressFor(saved:SavedProgress,session:boolean):Progress {
+  const {config,round}=session ? saved.session ?? {config:sessionDefaults} : saved;
+  return {config,round,stats:saved.stats};
+}
+
+export function saveMode(saved:SavedProgress,next:Progress,session:boolean):SavedProgress {
+  const {config,round,stats}=next;
+  return session ? {...saved,stats,session:{config,round}} : {...saved,stats,config,round};
+}
 
 // Rotate tickets and exercise formats. Prefer uncorrected mistakes, then new material.
 export function makeRound(pool:Task[],size:number,stats:Stats,review=false):Round {
   const pending=shuffle(pool), items:Item[]=[];
   const byTicket=new Map<number,number>(),byType=new Map<Kind,number>();
+  // Always cover the available tickets once before repeating any of them.
+  const ticketWeight=(Math.min(size,pool.length)+1)*10;
   const score=(q:Task)=>{
     const s=stats[q.id];
-    return (byTicket.get(q.n)??0)*100+(byType.get(q.kind)??0)*10+
+    return (byTicket.get(q.n)??0)*ticketWeight+(byType.get(q.kind)??0)*10+
       (s?.missed?-2:Math.min(s?.tries??0,7));
   };
   while(pending.length && items.length<size) {
@@ -176,7 +201,7 @@ export function record(progress:Progress,picked:string[]):Progress{
 }
 
 export const storageKey='slovesnost_xix_practice_v1';
-export function readProgress():Progress {
+export function readProgress():SavedProgress {
   const base={config:defaults,stats:{}};
   try {
     const raw=JSON.parse(localStorage.getItem(storageKey)||'null');
@@ -185,26 +210,33 @@ export function readProgress():Progress {
     for(const [key,s] of Object.entries<Stat>(raw.stats??{})){
       if(tasks.has(key)&&Number.isInteger(s?.tries)&&s.tries>0&&Number.isInteger(s.right)&&s.right>=0&&s.right<=s.tries&&typeof s.missed==='boolean')stats[key]=s;
     }
-    const c=raw.config;
-    const config:Config=c&&Array.isArray(c.ids)&&Array.isArray(c.types)&&[5,10,20,50,999].includes(c.size)
-      ?{ids:defaults.ids.filter(n=>c.ids.includes(n)),types:kinds.filter(x=>c.types.includes(x)),size:c.size,write:!!c.write}:defaults;
-    const r:Round=raw.round;
-    const valid=r&&Array.isArray(r.items)&&r.items.length&&Number.isInteger(r.index)&&r.index>=0&&r.index<=r.items.length&&r.items.every((v,i)=>{
-      const q=tasks.get(v?.id);
-      return q&&Array.isArray(v.choices)&&v.choices.every(x=>typeof x==='string')&&
-        (q.kind==='oral'||q.kind==='terms'||!v.choices.length||v.choices.includes(q.answer))&&
-        (i>=r.index||typeof v.correct==='boolean')&&(!v.picked||Array.isArray(v.picked)&&v.picked.every(x=>typeof x==='string'));
-    });
-    if(valid){
-      for (const row of r.items) {
-        const q=tasks.get(row.id)!;
-        if(q.kind!=='terms'||q.pool.every(v=>row.choices.includes(v)))continue;
-        // A revised set of terms must not leave an unfinished exercise unsolvable.
-        if(row.correct!==undefined)continue;
-        delete row.picked;
-        row.choices=options(q);
-      }
-    }
-    return {config,stats,round:valid?r:undefined};
+    const saved:SavedProgress={stats,...readMode(raw,false)};
+    if (raw.session) saved.session=readMode(raw.session,true);
+    return saved;
   } catch {return base}
+}
+
+function readMode(raw:PracticeState,session:boolean):PracticeState {
+  const initial=session ? sessionDefaults : defaults;
+  const c=raw.config;
+  const config:Config=c&&Array.isArray(c.ids)&&Array.isArray(c.types)&&seriesSizes(session).includes(c.size)
+    ?{ids:initial.ids.filter(n=>c.ids.includes(n)),types:kinds.filter(x=>c.types.includes(x)),size:c.size,write:!!c.write}:initial;
+  const r=raw.round;
+  const valid=r&&Array.isArray(r.items)&&r.items.length&&Number.isInteger(r.index)&&r.index>=0&&r.index<=r.items.length&&r.items.every((v,i)=>{
+    const q=tasks.get(v?.id);
+    return q&&(!session || isSessionTicket(q.n))&&Array.isArray(v.choices)&&v.choices.every(x=>typeof x==='string')&&
+      (q.kind==='oral'||q.kind==='terms'||!v.choices.length||v.choices.includes(q.answer))&&
+      (i>=r.index||typeof v.correct==='boolean')&&(!v.picked||Array.isArray(v.picked)&&v.picked.every(x=>typeof x==='string'));
+  });
+  if(valid){
+    for (const row of r.items) {
+      const q=tasks.get(row.id)!;
+      if(q.kind!=='terms'||q.pool.every(v=>row.choices.includes(v)))continue;
+      // A revised set of terms must not leave an unfinished exercise unsolvable.
+      if(row.correct!==undefined)continue;
+      delete row.picked;
+      row.choices=options(q);
+    }
+  }
+  return {config,round:valid?r:undefined};
 }

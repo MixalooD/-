@@ -2,33 +2,38 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ExternalLink, RotateCcw, Search, X } from 'lucide-react';
 import tickets from '../data/tickets.json';
 import briefs from '../data/briefs.json';
-import { topics, searchTickets, ticketSection } from '../utils/tickets';
-import { bank, categories, defaults, kinds, makeRound, readProgress, record, references, storageKey, tasks } from '../utils/trainer';
-import type { Config, Item, Kind, Progress, Task } from '../utils/trainer';
+import { ExamScope, SessionMark } from './ExamScope';
+import { isSessionPath, isSessionTicket, topics, searchTickets, ticketSection, trainerHref } from '../utils/tickets';
+import { bankFor, categories, defaults, kinds, makeRound, progressFor, readProgress, record, references, saveMode, seriesSizes, sessionDefaults, storageKey, tasks } from '../utils/trainer';
+import type { Config, Item, Kind, Progress, SavedProgress, Task } from '../utils/trainer';
 import './Trainer.css';
 
 type Props={route:string;onPerson:(id:string)=>void};
 const percent=(value:number,total:number)=>total?Math.round(100*value/total):0;
 const toggle=<T,>(values:T[],x:T)=>values.includes(x)?values.filter(y=>y!==x):[...values,x];
 const running=(p:Progress)=>p.round && p.round.index<p.round.items.length;
-let memory:Progress|undefined;
+let memory:SavedProgress|undefined;
 
 export function Trainer({route,onPerson}:Props) {
-  const [p,set]=useState(()=>memory??readProgress());
+  const [saved,set]=useState(()=>memory??readProgress());
+  const session=isSessionPath(route);
+  const p=progressFor(saved,session);
+  const root=trainerHref(session);
   const [failed,setFailed]=useState(!!memory);
-  const path=route.split('/')[1];
+  const path=route.slice(root.length+1);
   const n=Number(path);
   const training=path==='run'&&p.round;
   function save(next:Progress) {
-    set(next);
-    try {localStorage.setItem(storageKey,JSON.stringify(next));memory=undefined;setFailed(false)}
-    catch {memory=next;setFailed(true)}
+    const updated=saveMode(saved,next,session);
+    set(updated);
+    try {localStorage.setItem(storageKey,JSON.stringify(updated));memory=undefined;setFailed(false)}
+    catch {memory=updated;setFailed(true)}
   }
   function start(pool:Task[],config:Config,review=false){
     if(!pool.length)return;
     const round=makeRound(pool,review?pool.length:config.size,p.stats,review);
     save({...p,config,round});
-    if(location.hash!=='#trainer/run')location.hash='trainer/run';
+    if(location.hash!==root+'/run')location.hash=root+'/run';
     else window.scrollTo({top:0,behavior:'instant'});
   }
   const round=p.round;
@@ -36,29 +41,31 @@ export function Trainer({route,onPerson}:Props) {
   return <div className="practice">
     {failed&&<p className="pr-warning" role="alert">Браузер не сохранил изменения. До перезагрузки страницы можно продолжать в этой вкладке.</p>}
     {!training||!round
-      ? <Setup p={p} n={tickets[n-1]?n:0} save={save} start={start}/>
+      ? <Setup session={session} p={p} n={tickets[n-1]&&(!session||isSessionTicket(n))?n:0} save={save} start={start}/>
       : item
-        ? <Exercise key={item.id+'-'+round.index} p={p} item={item} save={save} onPerson={onPerson}/>
-        : <Results p={p} start={start}/>}
+        ? <Exercise session={session} key={item.id+'-'+round.index} p={p} item={item} save={save} onPerson={onPerson}/>
+        : <Results session={session} p={p} start={start}/>}
   </div>
 }
 
 type Starter=(pool:Task[],config:Config,review?:boolean)=>void;
 type Save=(p:Progress)=>void;
-function Setup({p,n,save,start}:{p:Progress;n:number;save:Save;start:Starter}){
+function Setup({p,n,save,start,session}:{p:Progress;n:number;save:Save;start:Starter;session:boolean}){
+  const bank=bankFor(session);
+  const initial=session ? sessionDefaults : defaults;
   const [config,setConfig]=useState<Config>(()=>n?{...p.config,ids:[n],types:kinds}:p.config);
   const [query,setQuery]=useState('');
   const [replace,setReplace]=useState<'all'|'missed'|'scope'|null>(null);
   const notice=useRef<HTMLDivElement>(null);
   useEffect(()=>{if(replace)notice.current?.scrollIntoView({block:'center',behavior:'instant'})},[replace]);
   const {ids,types,size,write}=config;
-  const matching=searchTickets(query,'',[]);
+  const matching=searchTickets(query,'',[],session);
   const filtered=bank.filter(q=>ids.includes(q.n));
   const selected=filtered.filter(q=>types.includes(q.kind));
   const missed=bank.filter(q=>p.stats[q.id]?.missed);
   const scoped=selected.filter(q=>p.stats[q.id]?.missed);
   const covered=new Set(selected.map(q=>q.n)).size;
-  const done=Object.values(p.stats).filter(s=>!s.missed).length;
+  const done=bank.filter(q=>p.stats[q.id]&&!p.stats[q.id].missed).length;
   const count=Math.min(size,selected.length);
   const groups=topics.map(([a,b,label])=>({a,b,label,rows:matching.filter(t=>t.id>=a&&t.id<=b)})).filter(g=>g.rows.length);
   function update(patch:Partial<Config>){
@@ -73,6 +80,23 @@ function Setup({p,n,save,start}:{p:Progress;n:number;save:Save;start:Starter}){
     start(mode==='all'?selected:mode==='missed'?missed:scoped,config,mode!=='all');
   }
   const round=p.round;
+  const hint=!ids.length?'Выберите хотя бы один билет.'
+    : !types.length?'Выберите вид заданий.'
+    : !count?'Для этого сочетания нет заданий. Измените выбор.'
+    : session&&count===covered&&covered>1?'По одному заданию на каждый из '+covered+' билетов'
+    : 'Доступно заданий — '+selected.length+' · Билетов — '+covered;
+  const actions=<>
+    <p className="pr-pool" role="status">{hint}</p>
+    {replace?<div className="pr-check" role="alert" ref={notice}>
+      <p>Завершить прежнюю серию? Проверенные ответы останутся в статистике.</p>
+      <button className="pr-primary" onClick={()=>launch(replace)}>Начать новую серию</button>
+      <button className="pr-link" onClick={()=>setReplace(null)}>Отмена</button>
+    </div>:<>
+      <button className="pr-primary" disabled={!count} onClick={()=>launch('all')}>Начать серию{count?' · '+count:''} <ArrowRight size={18}/></button>
+      {!!scoped.length&&<button type="button" className="pr-secondary" onClick={()=>launch('scope')}>Повторить ошибки по выбору · {scoped.length}</button>}
+    </>}
+    <a className="pr-jump pr-link" href="#pr-tickets" onClick={e=>{e.preventDefault();document.querySelector('.pr-index')?.scrollIntoView({block:'start'})}}>Выбрать билеты · {ids.length} <ChevronDown size={16}/></a>
+  </>;
   return <>
     <header className="pr-header">
       <div><div className="pr-tag">Подготовка к экзамену · ИРЛ</div><h1>Тренажёр</h1></div>
@@ -82,14 +106,15 @@ function Setup({p,n,save,start}:{p:Progress;n:number;save:Save;start:Starter}){
         <progress value={done} max={bank.length} aria-label="Освоено заданий"/>
       </div>
     </header>
+    <ExamScope session={session}/>
     {round&&running(p)&&<div className="pr-resume">
       <span>{round.review?'Повторение ошибок':'Незаконченная серия'} · {round.index+1} из {round.items.length}</span>
-      <a className="pr-link" href="#trainer/run">Продолжить <ArrowRight size={17}/></a>
+      <a className="pr-link" href={trainerHref(session)+'/run'}>Продолжить <ArrowRight size={17}/></a>
     </div>}
-    {round&&!running(p)&&<a href="#trainer/run" className="pr-link pr-last">Итоги последней серии <ArrowRight size={15}/></a>}
+    {round&&!running(p)&&<a href={trainerHref(session)+'/run'} className="pr-link pr-last">Итоги последней серии <ArrowRight size={15}/></a>}
     <div className="pr-layout">
       <section id="pr-tickets" className="pr-index">
-        <div className="pr-section-title"><h2>Темы и билеты</h2><span>Выбрано {ids.length} из 48</span></div>
+        <div className="pr-section-title"><h2>Темы и билеты</h2><span>Выбрано {ids.length} из {initial.ids.length}</span></div>
         <label className="pr-search"><Search size={17} aria-hidden="true"/>
           <input placeholder="Номер, автор или понятие" aria-label="Поиск билетов" type="search" value={query} onChange={e=>setQuery(e.target.value)}/>
         </label>
@@ -102,14 +127,14 @@ function Setup({p,n,save,start}:{p:Progress;n:number;save:Save;start:Starter}){
           const nums=rows.map(t=>t.id);
           const total=nums.filter(i=>ids.includes(i)).length;
           return <Topic key={a+(query?'-search':'')} title={label} count={total} numbers={nums}
-            open={!!query||!!(n&&n>=a&&n<=b)} select={v=>choose(nums,v)}>
+            open={session||!!query||!!(n&&n>=a&&n<=b)} select={v=>choose(nums,v)}>
             {rows.map(t=>{
               const pool=bank.filter(q=>q.n===t.id);
               const errors=pool.filter(q=>p.stats[q.id]?.missed).length;
               const correct=pool.filter(q=>p.stats[q.id]&&!p.stats[q.id].missed).length;
               return <div key={t.id} className="pr-ticket">
                 <label><input type="checkbox" checked={ids.includes(t.id)} onChange={()=>update({ids:toggle(ids,t.id)})}/>
-                  <span><span className="pr-n">{t.id}.</span> {t.title}
+                  <span><span className="pr-n">{t.id}.</span> {t.title}{!session&&isSessionTicket(t.id)&&<SessionMark/>}
                     {(correct>0||errors>0)&&<small>Освоено {correct} из {pool.length}{errors?' · Повторить '+errors:''}</small>}
                   </span>
                 </label>
@@ -123,12 +148,20 @@ function Setup({p,n,save,start}:{p:Progress;n:number;save:Save;start:Starter}){
       <aside className="pr-config">
         <div className="pr-section-title">
           <h2>Серия заданий</h2>
-          <button className="pr-link" type="button" onClick={()=>{setQuery('');update(defaults)}}>Сбросить</button>
+          <button className="pr-link" type="button" onClick={()=>{setQuery('');update(initial)}}>Сбросить</button>
         </div>
         {ids.length===1&&<p className="pr-scope">№ {ids[0]} · {tickets[ids[0]-1].title}</p>}
         <div className="pr-range" role="group" aria-label="Размер серии">
-          {[5,10,20,50,999].map(x=><button key={x} type="button" aria-pressed={size===x} onClick={()=>update({size:x})}>{x===999?'Все':x}</button>)}
+          {seriesSizes(session).map(x=><button key={x} type="button" aria-pressed={size===x} onClick={()=>update({size:x})}>{x===999?'Все':x}</button>)}
         </div>
+        {session && <div className="pr-session-tools">
+          {ids.length!==initial.ids.length && <button className="pr-link" type="button"
+            onClick={()=>{setQuery('');update({ids:initial.ids,size:initial.size})}}>Все {initial.ids.length} билетов</button>}
+          <button type="button" className="pr-link" onClick={()=>update({
+            types:types.length===1&&types[0]==='oral'?kinds:['oral'],size:initial.size,
+          })}>{types.length===1&&types[0]==='oral'?'Все виды заданий':'Только устные ответы'}</button>
+        </div>}
+        {session&&actions}
         <div className="pr-section-title pr-formats"><h3>Виды заданий</h3>
           <button className="pr-link" onClick={()=>update({types:types.length===kinds.length?[]:kinds})}>{types.length===kinds.length?'Снять все':'Выбрать все'}</button>
         </div>
@@ -140,16 +173,7 @@ function Setup({p,n,save,start}:{p:Progress;n:number;save:Save;start:Starter}){
           </label>;
         })}
         {types.includes('date')&&<label className="pr-write"><input type="checkbox" checked={write} onChange={()=>update({write:!write})}/>Вписывать даты самостоятельно</label>}
-        <p className="pr-pool" role="status">{!ids.length?'Выберите хотя бы один билет.':!types.length?'Выберите вид заданий.':!count?'Для этого сочетания нет заданий. Измените выбор.':'Доступно заданий — '+selected.length+' · Билетов — '+covered}</p>
-        {replace?<div className="pr-check" role="alert" ref={notice}>
-          <p>Завершить прежнюю серию? Проверенные ответы останутся в статистике.</p>
-          <button className="pr-primary" onClick={()=>launch(replace)}>Начать новую серию</button>
-          <button className="pr-link" onClick={()=>setReplace(null)}>Отмена</button>
-        </div>:<>
-          <button className="pr-primary" disabled={!count} onClick={()=>launch('all')}>Начать серию{count?' · '+count:''} <ArrowRight size={18}/></button>
-          {!!scoped.length&&<button type="button" className="pr-secondary" onClick={()=>launch('scope')}>Повторить ошибки по выбору · {scoped.length}</button>}
-        </>}
-        <a className="pr-jump pr-link" href="#pr-tickets" onClick={e=>{e.preventDefault();document.querySelector('.pr-index')?.scrollIntoView({block:'start'})}}>Выбрать билеты · {ids.length} <ChevronDown size={16}/></a>
+        {!session&&actions}
       </aside>
     </div>
     <p className="pr-muted">Прогресс сохраняется в этом браузере. Задание считается освоенным, если последний ответ верный. Устные ответы вы оцениваете сами.</p>
@@ -171,7 +195,7 @@ function Topic({title,count,numbers,open,select,children}:{title:string;count:nu
   </div>
 }
 
-function Exercise({p,item,save,onPerson}:{p:Progress;item:Item;save:Save;onPerson:Props['onPerson']}){
+function Exercise({p,item,save,onPerson,session}:{p:Progress;item:Item;save:Save;onPerson:Props['onPerson'];session:boolean}){
   const r=p.round!, q=tasks.get(item.id)!, ticket=tickets[q.n-1];
   const assessed=item.correct!==undefined;
   const answered=r.items.filter(x=>x.correct!==undefined).length;
@@ -213,11 +237,11 @@ function Exercise({p,item,save,onPerson}:{p:Progress;item:Item;save:Save;onPerso
   const isOral=q.kind==='oral';
   return <section className="pr-question">
     <div className="pr-nav">
-      <a className="pr-link" href="#trainer"><ArrowLeft size={16}/> К настройкам</a>
+      <a className="pr-link" href={trainerHref(session)}><ArrowLeft size={16}/> К настройкам</a>
       <span>{r.review?'Ошибки':'Серия'} · {r.index+1} из {r.items.length}</span>
     </div>
     <progress value={answered} max={r.items.length} aria-label="Проверено заданий"/>
-    <div className="pr-tag">{categories[q.kind]} · Билет № {q.n}</div>
+    <div className="pr-tag">{session&&'Сессия · '}{categories[q.kind]} · Билет № {q.n}</div>
     {q.kind!=='work'&&!isOral&&<p className="pr-context">{ticket.title}</p>}
     <h1 tabIndex={-1}>{label[q.kind]}</h1>
     {q.kind!=='terms'&&<p className="pr-prompt">{q.prompt}</p>}
@@ -285,14 +309,14 @@ function Exercise({p,item,save,onPerson}:{p:Progress;item:Item;save:Save;onPerso
       {q.kind==='date'&&<div className="pr-context">Хронология по теме</div>}
       {q.kind==='terms'&&<div className="pr-context">Как связать понятия в ответе</div>}
       {!isOral&&<p>{q.explanation}</p>}
-      <Materials q={q} onPerson={onPerson}/>
+      <Materials session={session} q={q} onPerson={onPerson}/>
       <button type="button" className="pr-primary" onClick={next}>{last?'К итогам':'Дальше'} <ArrowRight size={18}/></button>
     </div>}
   </section>
 }
 
-function Materials({q,onPerson}:{q:Task;onPerson:Props['onPerson']}){
-  const ref=references(q);
+function Materials({q,onPerson,session}:{q:Task;onPerson:Props['onPerson'];session:boolean}){
+  const ref=references(q,session);
   const label=q.part==='study'?'Исследование':q.part?'Разбор · п. '+q.part:'Сводка';
   return <div className="pr-materials">
     {q.part==='study'&&<p className="pr-muted">{tickets[q.n-1].studies[0].source}</p>}
@@ -311,13 +335,15 @@ function Materials({q,onPerson}:{q:Task;onPerson:Props['onPerson']}){
   </div>
 }
 
-function Results({p,start}:{p:Progress;start:Starter}){
+function Results({p,start,session}:{p:Progress;start:Starter;session:boolean}){
+  const bank=bankFor(session);
   const r=p.round!,correct=r.items.filter(x=>x.correct).length;
-  const errors=r.items.filter(x=>!x.correct).map(x=>tasks.get(x.id)!);
+  const lookup=new Map(bank.map(q=>[q.id,q]));
+  const errors=r.items.filter(x=>!x.correct).map(x=>lookup.get(x.id)!);
   const enabled=bank.filter(q=>p.config.ids.includes(q.n)&&p.config.types.includes(q.kind));
   const count=r.items.length;
   return <section className="pr-result">
-    <div className="pr-tag">{r.review?'Повторение ошибок':'Тренажёр'} · Итоги</div>
+    <div className="pr-tag">{session&&'Сессия · '}{r.review?'Повторение ошибок':'Тренажёр'} · Итоги</div>
     <h1 tabIndex={-1}>Верно {correct} из {count}</h1>
     <progress value={correct} max={count} aria-label="Правильные ответы"/>
     <p className="pr-context">{percent(correct,count)}% · {errors.length?'Осталось повторить — '+errors.length:'В этой серии ошибок нет'}</p>
@@ -329,12 +355,12 @@ function Results({p,start}:{p:Progress;start:Starter}){
     </div>
     {errors.length>0&&<button type="button" className="pr-primary" onClick={()=>start(errors,p.config,true)}><RotateCcw size={16}/> Повторить ошибки · {errors.length}</button>}
     <div className="pr-row">
-      <a href="#trainer" className="pr-link"><ArrowLeft size={16}/> К настройкам</a>
+      <a href={trainerHref(session)} className="pr-link"><ArrowLeft size={16}/> К настройкам</a>
       {enabled.length>0&&<button className={errors.length?'pr-secondary':'pr-primary'} onClick={()=>start(enabled,p.config)}>Новая серия <ArrowRight size={16}/></button>}
     </div>
     {errors.length>0&&<><h2>Что повторить</h2>
       <ul>{errors.map(q=><li key={q.id}>
-        <a className="pr-link" href={references(q).main}>№ {q.n} · {tickets[q.n-1].title}</a>
+        <a className="pr-link" href={references(q,session).main}>№ {q.n} · {tickets[q.n-1].title}</a>
         <p>{q.kind==='terms'?q.pool.join(' · '):q.prompt}</p>
         {q.answer&&<strong>{q.answer}</strong>}
       </li>)}</ul>

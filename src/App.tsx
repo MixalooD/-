@@ -11,7 +11,7 @@ import type {
 import { TopBar } from './components/TopBar';
 import { Trainer } from './components/Trainer';
 import { Tickets } from './components/Tickets';
-import { ticketFromHash, ticketSection } from './utils/tickets';
+import { isSessionPath, isSessionTicket, ticketFromHash, ticketHref, ticketSection, trainerHref } from './utils/tickets';
 import { LectureReader } from './components/LectureReader';
 import { FiguresRegistry } from './components/FiguresRegistry';
 import { ChronologyView } from './components/ChronologyView';
@@ -71,8 +71,8 @@ export default function App() {
       if (lecture) setActiveLectureId(lecture.id);
       else if (!page || page==='lectures') setActiveLectureId(LECTURES[0].id);
       if (route) setTicketId(route.number);
-      setReturnTo(target ? '#tickets/'+route?.number : '');
-      setActiveSection(lecture ? 'lectures' : route ? 'tickets' : /^trainer(?:\/(?:run|[1-9]\d?))?$/.test(page) ? 'trainer' : page==='figures'||page==='chronology'||page==='export' ? page : 'lectures');
+      setReturnTo(target && route ? ticketHref(route.number, route.session) : '');
+      setActiveSection(lecture ? 'lectures' : route ? 'tickets' : /^trainer(?:\/session)?(?:\/(?:run|[1-9]\d?))?$/.test(page) ? 'trainer' : page==='figures'||page==='chronology'||page==='export' ? page : 'lectures');
       setEntry(e ? next : {...next,restore:false});
       setPerson('');
     }
@@ -127,8 +127,11 @@ export default function App() {
     if(lec) openHash(sectionId ? '#'+sectionId : '#lectures/'+lec.number);
   };
   const navigate=(page:AppSection)=>{
+    const session = isSessionPath(location.hash);
     if(page==='lectures')jumpLecture(activeLectureId);
-    else openHash(page==='tickets' ? '#tickets/'+ticketId : '#'+page);
+    else if(page==='tickets')openHash(session && !isSessionTicket(ticketId) ? '#tickets/session' : ticketHref(ticketId,session));
+    else if(page==='trainer')openHash(trainerHref(session));
+    else openHash('#'+page);
   };
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const { needRefresh } = usePWAUpdate();
@@ -214,7 +217,7 @@ export default function App() {
         {activeSection === 'trainer' && <Trainer route={entry.visit.hash} onPerson={setPerson}/>}
         {activeSection === 'tickets' && <Tickets number={ticketId} onPerson={setPerson} />}
         {activeSection === 'lectures' && returnTo && (
-          <a href={returnTo} onClick={e=>{ if(entry.visit.depth && history.state?.slovesnostVisit?.previous?.match(/^#tickets\/\d+(?:\/part\/\d+)?$/)) { e.preventDefault();history.back(); } }} className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 rounded-md bg-[#1E3A8A] text-white shadow-md px-4 py-3 text-sm whitespace-nowrap print:hidden">← К вопросу № {ticketId}</a>
+          <a href={returnTo} onClick={e=>{ if(entry.visit.depth && history.state?.slovesnostVisit?.previous?.match(/^#tickets(?:\/session)?\/\d+(?:\/part\/\d+)?$/)) { e.preventDefault();history.back(); } }} className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 rounded-md bg-[#1E3A8A] text-white shadow-md px-4 py-3 text-sm whitespace-nowrap print:hidden">← К вопросу № {ticketId}</a>
         )}
         {activeSection === 'lectures' && (
           <LectureReader

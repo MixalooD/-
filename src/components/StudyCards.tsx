@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import briefs from '../data/briefs.json';
 import tickets from '../data/tickets.json';
 import { LECTURES } from '../data/lectures';
+import { isSessionPath, isSessionTicket, ticketHref } from '../utils/tickets';
 import { context, courseFigures, ticketRefs } from '../utils/examContext';
 
 export function PersonCard({id,onClose}:{id:string;onClose:()=>void}) {
@@ -28,7 +29,8 @@ export function PersonCard({id,onClose}:{id:string;onClose:()=>void}) {
     };
   },[id]);
   if(!person)return null;
-  const refs=ticketRefs('figures',id);
+  const session=isSessionPath(location.hash);
+  const refs=ticketRefs('figures',id).filter(n=>!session||isSessionTicket(n));
   return <dialog className="person-sheet" aria-labelledby="sheet-name" ref={ref}
     onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
     <div>
@@ -44,7 +46,7 @@ export function PersonCard({id,onClose}:{id:string;onClose:()=>void}) {
           {LECTURES.filter(l=>person.lectureIds.includes(l.id)).map(l=>
             <a key={l.id} href={'#lectures/'+l.number} onClick={onClose}>{l.romanNumeral}. {l.shortTitle}</a>)}</>}
         {refs.length>0 && <><h3>В билетах</h3>
-          {refs.map(n=><a key={n} href={'#tickets/'+n+'/summary'} onClick={onClose}>
+          {refs.map(n=><a key={n} href={ticketHref(n,session)+'/summary'} onClick={onClose}>
             № {n} · {tickets[n-1].title}
             <small>{(briefs[n-1].people as Record<string,string | undefined>)[id]}</small>
           </a>)}</>}

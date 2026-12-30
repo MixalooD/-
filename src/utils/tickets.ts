@@ -8,6 +8,14 @@ import { LECTURES } from '../data/lectures';
 import { lectureTickets } from '../data/lectureTickets';
 
 export type Ticket = (typeof tickets)[number];
+// Original question numbers from the course, in the order of the exam list.
+export const sessionIds: readonly number[] = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,16,17,18,24,25];
+export const isSessionTicket = (n:number) => sessionIds.includes(n);
+export const ticketHref = (n:number, session=false) =>
+  (session && isSessionTicket(n) ? '#tickets/session/' : '#tickets/') + n;
+export const isSessionPath = (hash:string) => /^#(?:trainer|tickets)\/session(?:\/|$)/.test(hash);
+export const trainerHref = (session:boolean) => session ? '#trainer/session' : '#trainer';
+
 export const topics = [
   [1, 12, 'Начало века и романтизм'],
   [13, 25, 'А. С. Пушкин'],
@@ -18,12 +26,15 @@ export const topics = [
 ] as const;
 
 export function ticketFromHash(hash: string) {
+  const session = /^#tickets\/session(?:\/|$)/.test(hash);
+  if (session) hash = hash.replace('#tickets/session','#tickets');
   const match = /^#tickets(?:\/(\d{1,2})(?:\/(?:(\d+\.\d+)|part\/([1-9])|(sources)|(summary)|(study)|(history)|short))?)?$/.exec(hash);
   if (!match) return null;
   const entry = tickets.find(t => t.id === Number(match[1])) ?? tickets[0];
+  if (session && !isSessionTicket(entry.id)) return null;
   const part = Number(match[3]);
   return {
-    number: entry.id,
+    session, number: entry.id,
     summary:Boolean(match[5]),
     section: entry.sections.includes(match[2]) ? match[2] : undefined,
     target: match[7] ? 'answer-history' : match[6] && entry.studies.length ? 'answer-study' : match[4] ? 'answer-sources' : part && part <= entry.plan.length ? 'answer-part-' + (part - 1) : undefined,
@@ -92,11 +103,12 @@ const index = tickets.map(t => normalize([
   topics.find(([a,b]) => a <= t.id && t.id <= b)?.[2],
 ].join(' ')));
 
-export function searchTickets(query: string, group: string, done: number[]) {
+export function searchTickets(query: string, group: string, done: number[], session=false) {
   const terms = normalize(query).split(' ');
   const exact = conceptAnswer(query);
   const range = topics.find(([start]) => String(start) === group);
   return tickets.filter((ticket,i) => {
+    if (session && !isSessionTicket(ticket.id)) return false;
     if (range && (ticket.id < range[0] || ticket.id > range[1])) return false;
     if (group === 'pending' && done.includes(ticket.id)) return false;
     if (group === 'done' && !done.includes(ticket.id)) return false;
